@@ -1,0 +1,193 @@
+# S-Music
+
+S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpack Compose + Media3（ExoPlayer）开发，音源层兼容 **落雪音乐（LX Music）自定义音源脚本**，内置 QuickJS 运行时与可用的内置音源。
+
+> 仅用于个人学习与音乐欣赏，请尊重版权，支持正版音乐。
+
+当前版本：**v3.3-beta**（versionCode 9）
+
+## v3.3-beta 更新亮点
+
+这一版重做液态玻璃材质、重排底部导航为「发现 / 资料库 / 本地 / 我的」，新增本地音乐扫描播放，并细磨播放页与 Apple Music 歌词。
+
+1. **底部导航改为 发现 / 资料库 / 本地 / 我的**
+   - 发现：搜索与热门发现页；资料库：收藏 / 最近 / 歌单；本地：扫描设备音频（MediaStore，Android 13+ 请求 `READ_MEDIA_AUDIO`），支持搜索过滤、全部播放、重新扫描，本地歌曲可直接播放并在线匹配歌词；我的：个人卡片、收藏/最近/歌单统计、设置与音源管理入口（更多个人功能后续加入）
+2. **液态玻璃彻底重做**
+   - 新的玻璃材质：真实背景模糊（36dp）+ 蓝紫粉鲜亮染色 + 左上镜面高光 + 顶部内沿高光 + 底部内阴影（玻璃厚度）+ 双层玻璃描边（外圈亮白 / 内圈冷光）+ 彩色外发光
+   - 背景改为高饱和蓝 / 紫 / 粉 / 青大光斑深空底，让模糊后的玻璃有真实通透感
+   - 顶栏渐进模糊、悬浮底栏可拖动指示胶囊（独立高亮玻璃胶囊 + 彩色辉光）、迷你播放条、播放页控制坞与全部按钮均使用实时背景模糊
+3. **播放页与歌词细磨**
+   - 播放页以封面 + 光晕作为独立模糊源，控制坞 / 返回 / 音质 / 循环 / 收藏 / 功能胶囊都是真实模糊玻璃；播放键改为玻璃珠质感渐变按钮；进度条加粗到 5dp 并带发光圆点；封面页下滑可收起播放页
+   - 歌词改为 Apple Music 式左对齐：当前句 30sp ExtraBold 纯白柔光，非当前句按距离 1.4 / 3.4 / 5.6 / 7.5dp 递进模糊并缩小淡出，当前句保持屏幕偏上位置自动滚动
+
+## v3.2.1-beta 更新亮点
+
+- **移除「LX 绿意盎然」风格**：风格列表精简为 4 套（Material 3 / MIUIX / COUI / 液态玻璃）；默认风格改为 Material 3；旧版本保存的 `lx` / `green` 等皮肤键自动回落到默认风格，无需重新设置。
+- 同步清理 LX 专属调色板、播放页 LX 封面形态与设置页说明文案。
+
+## v3.2-beta 更新亮点
+
+这一版针对你提供的两份崩溃日志定位并修复了前台服务闪退，按官方 UI 库规范重做 MIUIX / COUI 风格，补上液态玻璃的滑动交互与背景模糊，并把歌词改成 Apple Music 的粗体 + 递进模糊样式。
+
+1. **修复播放闪退（`ForegroundServiceDidNotStartInTimeException`）**
+   - 崩溃日志 `crash-20261220-000002.log` 显示：`Context.startForegroundService()` 后 `PlaybackService` 未在系统超时（约 10 秒）内调用 `startForeground()`，被系统判定 `ForegroundServiceDidNotStartInTimeException` 杀掉（日志里 onCreate 后约 30 秒才 onDestroy）
+   - 根因：Media3 的 `MediaSessionService` 只在播放真正进入「进行中」时才调用 `startForeground()`，而 `PlayerManager.loadCurrent` 在解析成功后就 `startForegroundService()`，解析/缓冲稍慢就会超时
+   - 修复：`PlaybackService.onCreate` 立刻用占位通知调用 `ServiceCompat.startForeground(1001, …, FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)` 进入前台，再让 Media3 用同一通知 ID / 渠道原地更新（`DefaultMediaNotificationProvider.Builder().setNotificationId(1001).setChannelId("default_channel_id")`）；`onStartCommand` / `onUpdateNotification` 兜底补调，`onTimeout` 主动 `stopSelf()`，全链路异常捕获写日志
+   - 另一份 `exit-…-REASON_CRASH.log` 为早期无日志版本的异常退出（系统未给堆栈），新版本会由 CrashLogger 生成带堆栈与崩溃前日志的报告
+2. **MIUIX / COUI 按官方库规范实现（不再只是换配色）**
+   - 参考 [compose-miuix-ui/miuix](https://compose-miuix-ui.github.io/miuix/zh_CN/) 与 [suqi8/coui](https://suqi8.github.io/coui/zh_CN/)：
+   - **MIUIX（HyperOS / Miuix）**：纯色浅灰底、16dp 卡片无描边无阴影、大标题顶栏（左右 26dp、29sp）、通栏底部导航（1dp 发丝分隔线 + 56×28dp 选中胶囊 + 24dp 图标 + 11sp 标签）、设置分组标题用主色 14sp SemiBold、列表行垂直 8dp
+   - **COUI（ColorOS 17）**：24dp 大圆角卡片 + 柔和投影（浅色 10dp 低透明、深色更深）、分组内分隔线对齐标题并距卡片边缘 16dp、顶栏 16dp 边距 / 30sp 大标题、通栏胶囊底栏（56×30dp 指示胶囊 + 11sp 标签）、设置分组标题 16sp Bold
+   - 设置页「风格选择」的预览缩略图改为按各风格真实版式绘制（卡片圆角、顶栏、底栏形态、玻璃高光各不相同）
+3. **液态玻璃：真实背景模糊 + 可滑动底栏**
+   - 新增 `LiquidGlass.kt`：用 Compose 1.8 的 `GraphicsLayer` 录制页面内容为背景纹理，`BlurEffect`（API 31+）生成模糊层，`liquidGlassSurface` 在裁剪形状内按屏幕坐标偏移绘制模糊背景 + 高光渐变 + 玻璃描边；顶栏支持渐进模糊（`progressive = true`）
+   - 悬浮底栏的选中指示胶囊可**左右拖动**：拖动时实时跟随手指，松手吸附到最近标签并弹簧回弹切换页面
+   - 液态玻璃风格下 MiniPlayer、顶栏、悬浮 Dock 都显示实时模糊的玻璃表面
+4. **Apple Music 风格歌词**
+   - 当前句：27sp ExtraBold + 收紧字距 + 柔光阴影；非当前句：24sp Bold，按距离 1.6dp / 3.0dp / 4.5dp 递进模糊并衰减透明度与缩放，切换时 420ms 动画
+   - 依然轻点封面或左右滑动切换，无专门歌词按钮
+
+## v3.1-beta 更新亮点
+
+这一版重点修复闪退、加入可自动导出的崩溃诊断日志，并把界面重写为现代简约风格、重做液态玻璃。
+
+1. **修复闪退（根因 + 全面加固）**
+   - 根因定位：直连解析内部是同步 OkHttp（`Net.getString` / `verifyUrl`），此前在 `PlayerManager.loadCurrent`（`Dispatchers.Main.immediate`）中直接调用，会触发 `NetworkOnMainThreadException` 或卡死主线程 → 已在 `Repository.tryDirect()` 外包 `withContext(Dispatchers.IO)`
+   - `SMusicApp.onCreate` / `AppGraph.init`、`PlaybackService.onCreate / onTaskRemoved / onDestroy`、`Repository.init`、`PlayerManager` 启动播放服务、`LxSourceEngine` 初始化与销毁全部加异常捕获并写入日志；初始化失败不再直接闪退，而是显示「启动异常」页（可「重试启动」或「导出日志」）
+   - QuickJS 运行时保持懒加载、异常回传脚本；release 混淆保留 `com.whl.quickjs.**`
+2. **诊断日志与 Debug 自动导出**
+   - 新增 `Diagnostics.kt`：`AppLog` 内存环形缓冲 400 行 + 追加写入 `files/diagnostics/app.log`；`CrashLogger` 通过 `setDefaultUncaughtExceptionHandler` 捕获 Java 崩溃，并在下次启动读取 `ActivityManager` 历史退出原因（Native 崩溃 / ANR / 信号终止 / 初始化失败等）连同系统堆栈与崩溃前日志写成报告
+   - **Debug 版**：崩溃后的下一次启动约 0.9 秒自动弹出系统分享面板导出最新一份未导出的报告；所有版本也可在「设置 → 诊断日志」查看报告列表、单份/全部导出、删除/清空、展开并导出 `app.log`
+   - 报告同时写入应用私有 `files/diagnostics/` 与 `Android/data/<包名>/files/diagnostics/`，通过 FileProvider 授权分享，也可 `adb pull`
+3. **现代简约 UI 重写（结构级，不是换配色）**
+   - 骨架改为「大标题顶栏 + 悬浮胶囊底栏 + 悬浮播放条」，去掉抽屉导航；卡片圆角 18–26dp、无描边（玻璃风格除外）、胶囊按钮、分段标签、歌单 2 列网格、圆角封面
+   - 搜索 / 音乐库 / 音源 / 设置 / 播放页全部重写；播放页控制区改为悬浮「控制坞」卡片，大圆角封面 + 高光反射 + 大号歌名
+   - 液态玻璃按 origo-x / legado-with-MD3 的思路重做：模糊封面动态背景（放大 1.18 + 72dp 高斯模糊）+ 缓慢呼吸的蓝 / 粉 / 青光晕 + 顶部渐进压暗 + 高光渐变卡片 + 高光描边 + 渐变播放键；非玻璃风格改为主题柔和渐变 + 两团主题色光晕
+   - 歌词改为 Apple Music 风格：当前句 23sp 加粗高亮，邻近句按距离衰减透明度与缩放，上下渐隐遮罩；仍然轻点封面或左右滑动切换，无专门歌词按钮
+4. **音源线路补强**
+   - QQ 增加寻回解析 `api.xunhuisi.store`（`music_url`，完整音轨）；酷我增加车载端 `nmobi.kuwo.cn` 线路；酷狗增加海棠 `kg_song_kw.php` 线路，全部经过音频文件头与截断 / 试听片段校验
+
+## v3.0-beta 更新亮点
+
+这一版以 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) 为蓝本**完全重构界面**，同时修好了网易云歌曲无法播放的问题。
+
+1. **界面按 LX Music 移动版重构，彻底摆脱「AI 风」**
+   - 整体骨架改为 LX Music 的结构：透明顶栏（汉堡菜单 + 当前页标题 18sp）→ 抽屉导航（Logo + 大字品牌 + 图标菜单）→ 内容页 → 底部常驻播放条（6dp 顶角、进度线、方形封面、标题/歌手、播放/下一首）
+   - 导航精简为 **搜索 / 音乐库 / 音源 / 设置** 四个入口；「音乐库」内用下划线标签切换 收藏 / 最近 / 歌单，二级页面有独立返回栏
+   - 配色回归 LX 默认主题：主色 `#4DAF7C` 绿意盎然、浅绿 30% 底 `#DFEFE6`、白卡片 + 1dp 发丝分隔线、深色文字 `#212121`；圆角收敛到 2–6dp，去掉大面积玻璃渐变、光斑和 18–26dp 大圆角
+   - 列表、卡片、按钮、弹层（BottomSheet / Dialog）、搜索框全部改为扁平紧凑的 LX 式排版；**五套风格（LX / Material 3 / MIUIX / COUI / 液态玻璃）仍然可在设置里切换**，现在统一为 LX 布局骨架，只切换配色、材质与播放页主视觉
+   - 播放页按 LX Music 的 `PlayDetail` 重做：顶栏（收起 + 歌名/来源 + 音质）→ 主视觉区（方形封面 / 歌词，**轻点封面或左右滑动切换**，无专门歌词按钮）→ 2dp 细进度条 + 时间 → 上一首 / 播放 / 下一首 + 循环 + 收藏 → 底部文字操作（音质 / 线路 / 歌单）；歌词逐句高亮、非当前行淡出、可点句跳转，液态玻璃风格下保留模糊封面与上下渐隐遮罩
+2. **修复网易云歌曲无法播放**
+   - 根因定位：App 原先的网易云搜索走 eapi 加密 `/api/cloudsearch/pc`（`interface.music.163.com/eapi/batch`），实测返回 HTTP 200 但响应体为空，导致搜索不到歌或拿不到可用 ID；且 VIP 歌曲的 `enhance/player/url` 返回 `url:null`、`outer/url` 只会 302 到下载页
+   - 搜索改为三线路：**明文 `POST music.163.com/api/cloudsearch/pc`** 优先（兼容新旧字段结构，含封面/时长/各档音质），失败再回退 eapi 与旧版 `search/get/web`
+   - 播放新增 **网易云 海棠解析线路**：`musicapi.haitangw.net`（备用 `music.haitangw.cc`）`wy_song_kw.php`，按音质映射 `standard / exhigh / lossless`，实测 VIP 歌曲可返回完整 4.1MB / 10.3MB / 52.8MB FLAC 音轨，且通过现有音频头与截断校验
+   - 原有 `enhance` / `outer` 线路保留为后备；直连全部失败时仍会自动回退内置 fish_music 音源脚本
+3. **音源引擎稳定性修复**
+   - `Net.normalizeUrl`：对脚本返回的 URL 统一做 OkHttp 规范化 / 非法字符百分号编码，避免未编码中文、空格导致请求抛异常
+   - 脚本 HTTP 请求过滤 `content-length / host / connection` 等受限请求头；请求异常时立即把错误回传给脚本，不再卡到超时；初始化超时 15s → 25s
+   - 音源启用/回退逻辑改为按 `sourceId` 精确校验，当前音源解析失败时记录日志并自动用内置 fish_music 重试
+   - 旧版本遗留的默认风格（液态玻璃）与旧内置音源记录会自动迁移 / 清理，升级后默认进入 LX 风格
+
+## 安装包
+
+- 正式签名版（推荐）：`dist/S-Music-v3.3-beta.apk`（约 6.4 MB，已混淆压缩）
+- 调试版（可共存，含崩溃自动导出）：`dist/S-Music-v3.3-beta-debug.apk`（包名带 `.debug` 后缀）
+- 校验值：`dist/SHA256SUMS.txt`
+
+安装：将 APK 传到 Android 手机（Android 8.0 及以上）后点击安装，首次播放时允许通知权限即可获得后台播放与锁屏控制。
+
+## 已实现功能
+
+- **发现页**：搜索框 + 平台标签（全部 / QQ / 网易 / 酷狗 / 酷我）+ 聚合结果列表；未搜索时展示最近搜索、热门搜索与音源状态
+- **资料库**：收藏 / 最近播放 / 自建歌单三个标签；歌单支持新建、添加歌曲、移除歌曲、删除；「播放全部」一键入队
+- **本地音乐**：MediaStore 扫描本机音频（MP3 / FLAC / M4A 等），支持搜索过滤、全部播放、重新扫描，本地歌曲支持后台播放与在线歌词匹配
+- **我的**：个人卡片、收藏 / 最近 / 歌单统计、设置与音源管理入口
+- **播放器**：LX 播放详情布局，封面 ⇄ 歌词轻点/左右滑动切换，Apple Music 式逐句高亮歌词（自动滚动、点击跳转、翻译合并），细进度条点击/拖动跳转，随机 / 列表循环 / 单曲循环，音质切换，收藏，加入歌单
+- **音质切换**：标准 128K / 高品质 320K / 无损 FLAC / Hi-Res 24bit（取决于歌曲与音源支持情况，自动降级）
+- **后台播放**：Media3 `MediaSessionService` 前台服务、通知栏与锁屏媒体控制、音频焦点与耳机拔出暂停
+- **音源中心**：当前音源状态卡、文件导入 `.js`、链接导入、粘贴代码、在线音源库（fish_music / 轻量 / Huibq / 星海 / 聚合）、已安装音源启用与删除、运行日志
+- **设置**：界面风格（Material 3 默认 / MIUIX / COUI / 液态玻璃）、播放解析策略（智能 / 脚本优先 / 仅直连）、跨平台匹配开关、默认音质、音源管理、数据清理、**诊断日志（崩溃报告列表 / 导出 / 删除 / 清空 / app.log 查看与导出）**、关于
+- **崩溃诊断**：Java 未捕获异常、Native 崩溃、ANR 与异常退出均会生成报告；Debug 版崩溃后下次启动自动弹出分享面板导出
+- **数据持久化**：收藏、历史、歌单、音源脚本、搜索历史、默认音质、界面风格、解析策略与匹配开关全部保存在应用私有存储
+
+## 音源与播放说明
+
+- S-Music 使用与落雪音乐移动版相同的 `user-api-preload.js` 和 QuickJS 协议，支持 `globalThis.lx` 的 `EVENT_NAMES`、`on`、`send`、`request`、`utils`（Base64 / MD5 / AES / RSA）以及 `setTimeout` / `clearTimeout`。
+- 内置音源：`assets/sources/fish.js`（fish_music 1.9.0，作者「大鱼吃小鱼」，来自 `pdone/lx-music-source` 社区源集合）。默认按需启用，播放时直连解析失败会自动使用它取链；QuickJS 引擎只在首次需要脚本解析时才懒加载。
+- 直连解析线路（作为快速通道，失败才走脚本）：
+  - 网易云：**海棠解析**（`wy_song_kw.php`，standard / exhigh / lossless）→ `enhance/player/url` → `song/media/outer/url`
+  - 酷狗：`m.kugou.com getSongInfo` → 海棠 `kg_song_kw.php`（备用 `music.haitangw.cc`）
+  - 酷我：`mobi.kuwo.cn convert_url_with_sign` → 车载端 `nmobi.kuwo.cn`（带 `user` 参数）
+  - QQ 音乐：**寻回解析** `api.xunhuisi.store`（`music_url`）→ `api.vkeys.cn/v2/music/tencent`
+  - 每条地址都会校验 HTTP 200/206、音频文件头（ID3 / MPEG / ADTS / fLaC / OggS / MP4 ftyp）以及是否被截断为试听片段
+- 在「音源」页可以导入任意兼容 LX Music 的自定义源脚本，也可以从在线音源库下载社区脚本并校验。
+- 第三方音源接口可能随时失效或限流；若某首歌无法播放，可在播放页点「重试」、在「设置 → 播放解析」切到「音源脚本优先」，或到「音源」页换一个社区脚本。
+- 界面与播放页设计参考了 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile)（Apache-2.0），并保留了 [tiann/KernelSU](https://github.com/tiann/KernelSU)、[HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 的多风格切换思路，代码为本项目独立实现。
+
+## 技术栈
+
+- Kotlin 2.1.21 / Jetpack Compose（Material 3）/ Coroutines
+- Android Gradle Plugin 8.13.2 / Gradle 8.14.8 / compileSdk 35 / minSdk 26
+- Media3 ExoPlayer + MediaSessionService 1.6.1
+- QuickJS Android Wrapper `wang.harlon.quickjs:wrapper-android:2.4.0`
+- OkHttp 4.12 / Coil 2.7 / org.json
+
+## 项目结构
+
+```
+app/src/main/java/com/smusic/app/
+├── MainActivity.kt / SMusicApp.kt / AppViewModel.kt / Diagnostics.kt（AppLog + CrashLogger）
+├── data/        Models、PlatformApis（四大平台搜索/歌词 + Net 工具）、DirectResolver（直连解析 + 跨平台匹配 + 截断/试听片段校验）、LyricParser、Repository、Store、UiStyle
+├── source/      LxSourceEngine（QuickJS 运行时与 lx 协议桥接）、CryptoUtils
+├── player/      PlayerManager（队列/解析/播放状态）、PlaybackService（MediaSessionService）
+└── ui/          Theme（五套风格调色板 + Material You 动态取色）、Components（现代简约组件库 + glassSurface 液态玻璃表面）、SMusicRoot（大标题顶栏 + 悬浮底栏 + 悬浮播放条）、SearchScreen、LibraryScreen、SourcesScreen、PlayerScreen、SettingsScreen
+app/src/main/assets/
+├── lx-preload.js                 来自 LX Music 移动版的预加载脚本（Apache-2.0）
+└── sources/fish.js               内置 fish_music 音源脚本（社区落雪音源）
+```
+
+## 本地构建
+
+本项目所有 SDK、Gradle 缓存与构建产物都放在 D 盘：
+
+- Android SDK：`D:/Android/Sdk`
+- Gradle 缓存：`D:/gradle/.gradle`
+- 签名文件：`keystore/smusic-release.jks`
+
+```bat
+set JAVA_HOME=D:\Program Files\Java\jdk-17.0.12
+set ANDROID_HOME=D:\Android\Sdk
+set ANDROID_USER_HOME=D:\Android\.android
+set GRADLE_USER_HOME=D:\gradle\.gradle
+gradlew.bat assembleRelease
+```
+
+单元测试（平台在线接口测试需要可访问音乐平台的网络）：
+
+```bat
+gradlew.bat testDebugUnitTest --tests "com.smusic.app.*"
+```
+
+## 验证情况（v3.3-beta）
+
+- `compileDebugKotlin` / `testDebugUnitTest` / `lintDebug` / `assembleDebug` / `assembleRelease` 全部通过；`lintDebug` **0 error**（37 warning / 2 hint）；release APK 已签名并通过 `apksigner` 校验（证书 SHA-256 `6ad29729…531f`），`aapt2` 确认为 `versionCode=9 / versionName=3.3-beta`（debug 为 `3.3-beta-debug`）。
+- **17 个 JVM 单元测试全部通过**（`CoreLogicTest` 5、`PlatformLiveTest` 5、`DirectResolverTest` 5、`DirectResolverLiveTest` 2）。
+- 构建环境缺少可用的硬件虚拟化，Android 模拟器无法启动，界面、模糊性能与闪退修复为实机未验证状态；建议先安装 **debug 版**，若仍出现闪退，下次启动会自动弹出分享面板把崩溃报告发出来，也可到「设置 → 诊断日志」手动导出。
+
+## 版本历史
+
+- **v3.3-beta**（当前）：底部导航改为发现 / 资料库 / 本地 / 我的；新增本地音乐扫描播放与「我的」页面；液态玻璃材质与背景重做（真实模糊 + 双层描边 + 高光内阴影 + 彩色外发光）；播放页控制坞与控件玻璃化、下滑收起、新进度条；Apple Music 左对齐歌词与递进模糊。
+- **v3.2.1-beta**：移除 LX 绿意盎然风格（4 套风格：Material 3 默认 / MIUIX / COUI / 液态玻璃），旧 LX 配置自动回落。
+- **v3.2-beta**：修复 `ForegroundServiceDidNotStartInTimeException` 播放闪退（onCreate 立即前台占位通知 + Media3 同通知 ID）；按 Miuix / COUI 官方规范重做两套风格（圆角、顶栏、通栏底栏、分组标题、风格预览图）；液态玻璃改为 GraphicsLayer 真实背景模糊 + 渐进模糊顶栏 + 可拖动底栏指示胶囊；歌词改为 Apple Music 粗体 + 非当前句递进模糊。
+- **v3.1-beta**：修复直连解析在主线程调用导致的闪退并全面加固初始化/服务异常；新增 AppLog + CrashLogger 崩溃诊断（Java 崩溃 / Native 崩溃 / ANR / 异常退出），Debug 版崩溃后下次启动自动导出；界面结构级重写为现代简约悬浮 Dock 风格；液态玻璃重做（模糊封面动态背景 + 流动光晕 + 高光渐变描边）；Apple Music 风格歌词；补强 QQ / 酷我 / 酷狗直连线路。
+- **v3.0-beta**：按 LX Music 移动版完全重构界面（抽屉导航 + 透明顶栏 + 底部播放条 + 扁平紧凑列表，默认 LX 绿意盎然风格）；五套风格可切换并统一为 LX 骨架；修复网易云搜索（明文 cloudsearch）与 VIP 播放（海棠解析线路）；音源引擎 URL 规范化与错误回传修复。
+- **v2.2-beta**：新增 Material 3（Material You 动态取色、NavigationBar、跟随系统深浅色）并设为默认；四套风格可切换；内置 fish_music 音源；直连解析拒绝 11 秒/60 秒试听片段；跨平台匹配阈值收紧。
+- **v2.1-beta**：Apple Liquid Glass 风格与 Apple Music 歌词播放页；三套皮肤结构级重做；封面⇄歌词手势切换；崩溃修复；音源层始终显示原曲。
+- **v2-beta**：直连解析引擎 + 跨平台换源 + 地址校验；设置页与皮肤；解析策略可选。
+- **v1.0.0**：首个完整版本，落雪 LX 音源运行时、四平台搜索/歌词、黑胶播放页、歌单与后台播放。
+
+## 第三方声明
+
+- `lx-preload.js` 及 LX 自定义音源协议来自 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile)（Apache-2.0）；界面布局与配色参考其默认主题。
+- 内置音源脚本 `fish.js`（fish_music 1.9.0）来自 [pdone/lx-music-source](https://github.com/pdone/lx-music-source) 社区源集合，版权与可用性由原作者负责。
+- 在线音源库仅提供社区脚本索引，脚本版权与可用性由原作者及上游接口负责。

@@ -1,0 +1,21 @@
+# Gradle / Android
+.gradle/
+build/
+app/build/
+*.iml
+.idea/
+local.properties
+
+# 本地签名与发布产物
+keystore/
+dist/
+
+# 第三方参考源码与工作区数据
+reference/
+.workbuddy-ai/
+
+# 系统与日志
+.DS_Store
+Thumbs.db
+*.log
+captures/
