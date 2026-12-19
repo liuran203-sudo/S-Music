@@ -4,7 +4,27 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
 
 > 仅用于个人学习与音乐欣赏，请尊重版权，支持正版音乐。
 
-当前版本：**v3.3-beta**（versionCode 9）
+当前版本：**v3.4-beta**（versionCode 10）
+
+## v3.4-beta 更新亮点
+
+这一版把界面体系整体重置：液态玻璃从「独立皮肤」改为可叠加在任意风格上的**开关**，Miuix 与 COUI 从「照着画」改为**真正接入官方 Compose 组件库**，播放页按 Apple Music 的「正在播放」版式重做。
+
+1. **液态玻璃改为「材质」开关（不再独占一套风格）**
+   - 设置页新增「材质 → 液态玻璃」开关（Miuix / COUI 下就是组件库真实的 `SwitchPreference`），可叠加在 Material 3 / Miuix / COUI 任意风格之上；旧版本选过「液态玻璃」的用户自动迁移为「Material 3 + 液态玻璃开」。
+   - 液态玻璃按系统能力三档降级：**Android 13+** 背景采样 → 高斯模糊 → `RuntimeShader`（AGSL）圆角矩形 SDF 折射——边缘带内按法线向内弯折采样并做 R/B 色散；**Android 12** 背景模糊 + 玻璃染色/高光/描边；**Android 8–11** 半透明渐变玻璃体 + 双层描边（无模糊）。再叠加蓝紫粉鲜亮染色、左上镜面高光、顶部内沿高光、底部内阴影与彩色外发光。
+   - 开关开启后，全应用的 `glassSurface`（卡片、顶栏、悬浮底栏、迷你播放条、按钮、输入框等）自动切换为实时折射玻璃；关闭则回到所选风格的实体表面。
+2. **Miuix / COUI 真正接入官方组件库**（`top.yukonga.miuix.kmp:miuix-*-android:0.9.5-rc06`、`io.github.suqi8.coui.kmp:coui-*-android:2.3.0`）
+   - 两套风格分别由真实的 `MiuixTheme` / `COUITheme` 包裹（`ThemeController` 下发 HyperOS 蓝 / ColorOS 绿与深浅色），不再是自绘模拟外观。
+   - 顶栏：`SmallTopAppBar`（标题 + 副标题 + 返回图标，自带状态栏 insets）；底栏：`NavigationBar` + `NavigationBarItem`（COUI 使用 `coui-icons` 的 Search / Music / Folder / Contacts 真实图标）；资料库标签：`TabRow`；设置页：`SmallTitle`/`PreferenceCategory` + `Card` + `SwitchPreference`（跨平台匹配、液态玻璃开关）+ `ArrowPreference`（数据管理与诊断操作）；主按钮：`Button`（`ButtonDefaults.buttonColorsPrimary()`）。
+   - 移除了旧版手写的 Miuix/COUI 底栏与风格模拟色块，风格切换即切换整套组件库骨架。
+3. **播放页重做为 Apple Music 风格**
+   - 背景：整张封面放大模糊 + 深色渐变蒙层；大圆角方形封面带深投影，播放时放大、暂停时回缩；左侧歌名 + 强调色歌手，右侧收藏与添加到歌单。
+   - 进度条：可点按 / 拖动的细胶囊条（拖动时加粗并显示圆形滑块），左侧已播放时长，右侧剩余 `-m:ss`。
+   - 控制区：随机 / 上一首 / 白色圆形播放暂停键（加载时转圈）/ 下一首 / 循环（单曲循环换 `RepeatOne`），整块托盘在液态玻璃开启时变为真实玻璃面板；底部「歌词 / 输出 / 待播」三枚功能胶囊。
+   - 歌词：左对齐大号粗体、当前句纯白放大、远处逐级淡出，自动滚动、点击任意一句跳转；音质与播放队列改为深色底部弹层。
+4. **构建工具链升级**（为接入上述两个组件库）
+   - Kotlin 2.5.0（AGP 内置）/ AGP 9.5.3 / Gradle 9.9.4 / Compose BOM 2026.12.00 / compileSdk 37.2 / build-tools 37.0.0；minSdk 保持 26。
 
 ## v3.3-beta 更新亮点
 
@@ -90,8 +110,8 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
 
 ## 安装包
 
-- 正式签名版（推荐）：`dist/S-Music-v3.3-beta.apk`（约 6.4 MB，已混淆压缩）
-- 调试版（可共存，含崩溃自动导出）：`dist/S-Music-v3.3-beta-debug.apk`（包名带 `.debug` 后缀）
+- 正式签名版（推荐）：`dist/S-Music-v3.4-beta.apk`（已混淆压缩）
+- 调试版（可共存，含崩溃自动导出）：`dist/S-Music-v3.4-beta-debug.apk`（包名带 `.debug` 后缀）
 - 校验值：`dist/SHA256SUMS.txt`
 
 安装：将 APK 传到 Android 手机（Android 8.0 及以上）后点击安装，首次播放时允许通知权限即可获得后台播放与锁屏控制。
@@ -102,11 +122,11 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
 - **资料库**：收藏 / 最近播放 / 自建歌单三个标签；歌单支持新建、添加歌曲、移除歌曲、删除；「播放全部」一键入队
 - **本地音乐**：MediaStore 扫描本机音频（MP3 / FLAC / M4A 等），支持搜索过滤、全部播放、重新扫描，本地歌曲支持后台播放与在线歌词匹配
 - **我的**：个人卡片、收藏 / 最近 / 歌单统计、设置与音源管理入口
-- **播放器**：LX 播放详情布局，封面 ⇄ 歌词轻点/左右滑动切换，Apple Music 式逐句高亮歌词（自动滚动、点击跳转、翻译合并），细进度条点击/拖动跳转，随机 / 列表循环 / 单曲循环，音质切换，收藏，加入歌单
+- **播放器**：Apple Music 风格正在播放页 —— 封面模糊氛围背景、大圆角封面（轻点 / 左右滑动切歌词）、收藏与歌单入口、可点按/拖动的细胶囊进度条（剩余时长 `-m:ss`）、白色圆形播放键与随机 / 上一首 / 下一首 / 循环、歌词 / 输出 / 待播功能胶囊；歌词逐句高亮、远景渐隐、点击跳转；音质切换与播放队列为深色底部弹层
 - **音质切换**：标准 128K / 高品质 320K / 无损 FLAC / Hi-Res 24bit（取决于歌曲与音源支持情况，自动降级）
 - **后台播放**：Media3 `MediaSessionService` 前台服务、通知栏与锁屏媒体控制、音频焦点与耳机拔出暂停
 - **音源中心**：当前音源状态卡、文件导入 `.js`、链接导入、粘贴代码、在线音源库（fish_music / 轻量 / Huibq / 星海 / 聚合）、已安装音源启用与删除、运行日志
-- **设置**：界面风格（Material 3 默认 / MIUIX / COUI / 液态玻璃）、播放解析策略（智能 / 脚本优先 / 仅直连）、跨平台匹配开关、默认音质、音源管理、数据清理、**诊断日志（崩溃报告列表 / 导出 / 删除 / 清空 / app.log 查看与导出）**、关于
+- **设置**：界面风格（Material 3 默认 / Miuix / COUI，后两者为真实官方组件库）、**材质 → 液态玻璃开关**（可叠加任意风格）、播放解析策略（智能 / 脚本优先 / 仅直连）、跨平台匹配开关、默认音质、音源管理、数据清理、**诊断日志（崩溃报告列表 / 导出 / 删除 / 清空 / app.log 查看与导出）**、关于
 - **崩溃诊断**：Java 未捕获异常、Native 崩溃、ANR 与异常退出均会生成报告；Debug 版崩溃后下次启动自动弹出分享面板导出
 - **数据持久化**：收藏、历史、歌单、音源脚本、搜索历史、默认音质、界面风格、解析策略与匹配开关全部保存在应用私有存储
 
@@ -122,12 +142,17 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
   - 每条地址都会校验 HTTP 200/206、音频文件头（ID3 / MPEG / ADTS / fLaC / OggS / MP4 ftyp）以及是否被截断为试听片段
 - 在「音源」页可以导入任意兼容 LX Music 的自定义源脚本，也可以从在线音源库下载社区脚本并校验。
 - 第三方音源接口可能随时失效或限流；若某首歌无法播放，可在播放页点「重试」、在「设置 → 播放解析」切到「音源脚本优先」，或到「音源」页换一个社区脚本。
-- 界面与播放页设计参考了 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile)（Apache-2.0），并保留了 [tiann/KernelSU](https://github.com/tiann/KernelSU)、[HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 的多风格切换思路，代码为本项目独立实现。
+- 第三方 UI 组件库：
+  - [Miuix](https://compose-miuix-ui.github.io/miuix/zh_CN/)（`top.yukonga.miuix.kmp:miuix-ui-android` / `miuix-preference-android` / `miuix-icons-symbol-android` 0.9.5-rc06）；
+  - [COUI](https://suqi8.github.io/coui/zh_CN/)（`io.github.suqi8.coui.kmp:coui-ui-android` / `coui-preference-android` / `coui-icons-android` 2.3.0）。
+  - 液态玻璃的分档降级与 AGSL 折射思路参考了阿里云开发者社区文章《Miuix + Mochi：Jetpack Compose 液态玻璃…》（`developer.aliyun.com/article/1792371`）与 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)，代码为本项目独立实现。
+- 界面多风格开关的交互参考了 [tiann/KernelSU](https://github.com/tiann/KernelSU) 与 [HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3)（两者均以 Miuix 偏好项 `SwitchPreference` 承载材质/风格开关），代码为本项目独立实现；播放页布局参考 Apple Music。
 
 ## 技术栈
 
-- Kotlin 2.1.21 / Jetpack Compose（Material 3）/ Coroutines
-- Android Gradle Plugin 8.13.2 / Gradle 8.14.8 / compileSdk 35 / minSdk 26
+- Kotlin 2.5.0（AGP 9 内置 Kotlin，Compose Compiler Plugin 2.5.0）/ Jetpack Compose（Compose BOM 2026.12.00，Material 3）/ Coroutines
+- Android Gradle Plugin 9.5.3 / Gradle 9.9.4 / compileSdk 37.2（minorApiLevel 2）/ build-tools 37.0.0 / targetSdk 35 / minSdk 26 / JDK 21
+- Miuix `0.9.5-rc06`、COUI `2.3.0`（真实 Compose 组件库）
 - Media3 ExoPlayer + MediaSessionService 1.6.1
 - QuickJS Android Wrapper `wang.harlon.quickjs:wrapper-android:2.4.0`
 - OkHttp 4.12 / Coil 2.7 / org.json
@@ -140,7 +165,7 @@ app/src/main/java/com/smusic/app/
 ├── data/        Models、PlatformApis（四大平台搜索/歌词 + Net 工具）、DirectResolver（直连解析 + 跨平台匹配 + 截断/试听片段校验）、LyricParser、Repository、Store、UiStyle
 ├── source/      LxSourceEngine（QuickJS 运行时与 lx 协议桥接）、CryptoUtils
 ├── player/      PlayerManager（队列/解析/播放状态）、PlaybackService（MediaSessionService）
-└── ui/          Theme（五套风格调色板 + Material You 动态取色）、Components（现代简约组件库 + glassSurface 液态玻璃表面）、SMusicRoot（大标题顶栏 + 悬浮底栏 + 悬浮播放条）、SearchScreen、LibraryScreen、SourcesScreen、PlayerScreen、SettingsScreen
+└── ui/          Theme（三套风格调色板 + MiuixTheme / COUITheme 真实主题包裹 + 液态玻璃开关状态）、LiquidGlass（三档降级液态玻璃：GraphicsLayer 采样 + BlurEffect + AGSL RuntimeShader 折射）、PlatformComponents（Miuix / COUI 真实组件适配层：顶栏 / 底栏 / Tab / 按钮 / 设置分组 / SwitchPreference / ArrowPreference）、Components（共享组件库 + glassSurface）、SMusicRoot、SearchScreen、LibraryScreen、LocalScreen、MineScreen、SourcesScreen、PlayerScreen（Apple Music 风格）、SettingsScreen
 app/src/main/assets/
 ├── lx-preload.js                 来自 LX Music 移动版的预加载脚本（Apache-2.0）
 └── sources/fish.js               内置 fish_music 音源脚本（社区落雪音源）
@@ -155,12 +180,14 @@ app/src/main/assets/
 - 签名文件：`keystore/smusic-release.jks`
 
 ```bat
-set JAVA_HOME=D:\Program Files\Java\jdk-17.0.12
+set JAVA_HOME=D:\Program Files\Java\jdk-21.0.12.1_windows-x64_bin\jdk-21.0.12.1
 set ANDROID_HOME=D:\Android\Sdk
 set ANDROID_USER_HOME=D:\Android\.android
 set GRADLE_USER_HOME=D:\gradle\.gradle
 gradlew.bat assembleRelease
 ```
+
+> 工具链需要 JDK 21、Android SDK Platform 37.2（`platforms;android-37.2`）与 build-tools 37.0.0；Gradle 发行包走腾讯云镜像（见 `gradle/wrapper/gradle-wrapper.properties`）。
 
 单元测试（平台在线接口测试需要可访问音乐平台的网络）：
 
@@ -168,15 +195,18 @@ gradlew.bat assembleRelease
 gradlew.bat testDebugUnitTest --tests "com.smusic.app.*"
 ```
 
-## 验证情况（v3.3-beta）
+## 验证情况（v3.4-beta）
 
-- `compileDebugKotlin` / `testDebugUnitTest` / `lintDebug` / `assembleDebug` / `assembleRelease` 全部通过；`lintDebug` **0 error**（37 warning / 2 hint）；release APK 已签名并通过 `apksigner` 校验（证书 SHA-256 `6ad29729…531f`），`aapt2` 确认为 `versionCode=9 / versionName=3.3-beta`（debug 为 `3.3-beta-debug`）。
+- `compileDebugKotlin` / `testDebugUnitTest` / `assembleDebug` / `assembleRelease` 全部通过；release APK 已签名并通过 `apksigner` 校验（证书 SHA-256 `6ad29729…531f`），`aapt2` 确认为 `versionCode=10 / versionName=3.4-beta`（debug 为 `3.4-beta-debug`，compileSdk 37，targetSdk 35）。
 - **17 个 JVM 单元测试全部通过**（`CoreLogicTest` 5、`PlatformLiveTest` 5、`DirectResolverTest` 5、`DirectResolverLiveTest` 2）。
-- 构建环境缺少可用的硬件虚拟化，Android 模拟器无法启动，界面、模糊性能与闪退修复为实机未验证状态；建议先安装 **debug 版**，若仍出现闪退，下次启动会自动弹出分享面板把崩溃报告发出来，也可到「设置 → 诊断日志」手动导出。
+- release 的 R8 `mapping.txt` 中可检索到 `top.yukonga.miuix.kmp.*` 与 `io.github.suqi8.coui.kmp.*` 大量类（COUI 112 条、Miuix 数百条），确认两个官方组件库真实打进安装包。
+- 构建环境没有可用的 Android 模拟器 / 真机，三套风格切换、液态玻璃三档降级与播放页的实际渲染效果尚未实机截图验证；建议先安装 **debug 版** 体验。本轮修改前的完整项目状态已备份为 `D:\Project\S-Music-backup-20261220-004807.zip`（约 279 MB）。
+- 已知取舍：Miuix 的 `miuix-glass` 与 COUI 的 `coui-blur` 组件依赖 `minSdk 33` 的模糊模块，为保持 `minSdk 26` 未引入，液态玻璃由本项目 `LiquidGlass.kt` 自行实现（Android 13+ 使用 AGSL 折射，Android 12 使用系统 `BlurEffect` 模糊，更低版本半透明降级）。
 
 ## 版本历史
 
-- **v3.3-beta**（当前）：底部导航改为发现 / 资料库 / 本地 / 我的；新增本地音乐扫描播放与「我的」页面；液态玻璃材质与背景重做（真实模糊 + 双层描边 + 高光内阴影 + 彩色外发光）；播放页控制坞与控件玻璃化、下滑收起、新进度条；Apple Music 左对齐歌词与递进模糊。
+- **v3.4-beta**（当前）：界面体系重置 —— 液态玻璃改为独立「材质」开关并三档降级（Android 13+ AGSL 折射 / Android 12 模糊 / 低版本半透明）；Miuix `0.9.5-rc06` 与 COUI `2.3.0` 官方组件库真实接入（真实主题、顶栏、底栏、Tab、按钮、设置分组 / SwitchPreference / ArrowPreference、COUI 导航图标）；播放页重做为 Apple Music 风格；工具链升级至 Kotlin 2.5.0 / AGP 9.5.3 / Gradle 9.9.4 / compileSdk 37.2 / JDK 21。
+- **v3.3-beta**：底部导航改为发现 / 资料库 / 本地 / 我的；新增本地音乐扫描播放与「我的」页面；液态玻璃材质与背景重做（真实模糊 + 双层描边 + 高光内阴影 + 彩色外发光）；播放页控制坞与控件玻璃化、下滑收起、新进度条；Apple Music 左对齐歌词与递进模糊。
 - **v3.2.1-beta**：移除 LX 绿意盎然风格（4 套风格：Material 3 默认 / MIUIX / COUI / 液态玻璃），旧 LX 配置自动回落。
 - **v3.2-beta**：修复 `ForegroundServiceDidNotStartInTimeException` 播放闪退（onCreate 立即前台占位通知 + Media3 同通知 ID）；按 Miuix / COUI 官方规范重做两套风格（圆角、顶栏、通栏底栏、分组标题、风格预览图）；液态玻璃改为 GraphicsLayer 真实背景模糊 + 渐进模糊顶栏 + 可拖动底栏指示胶囊；歌词改为 Apple Music 粗体 + 非当前句递进模糊。
 - **v3.1-beta**：修复直连解析在主线程调用导致的闪退并全面加固初始化/服务异常；新增 AppLog + CrashLogger 崩溃诊断（Java 崩溃 / Native 崩溃 / ANR / 异常退出），Debug 版崩溃后下次启动自动导出；界面结构级重写为现代简约悬浮 Dock 风格；液态玻璃重做（模糊封面动态背景 + 流动光晕 + 高光渐变描边）；Apple Music 风格歌词；补强 QQ / 酷我 / 酷狗直连线路。

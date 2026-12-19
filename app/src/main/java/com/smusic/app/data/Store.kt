@@ -92,12 +92,26 @@ class AppStore(context: Context) {
                 .apply()
         }
 
+    /** 液态玻璃开关：独立于界面风格，可叠加到 Material 3 / Miuix / COUI 任意风格之上。 */
+    var liquidGlass: Boolean
+        get() = prefs.getBoolean(KEY_LIQUID_GLASS, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
+        }
+
     /** 3.2.1 起移除 LX 风格，默认改为 Material 3，旧皮肤选择只迁移一次。 */
     fun ensureUiStyleMigrated() {
         if (!prefs.getBoolean(KEY_UI_STYLE_V3, false)) {
             prefs.edit()
                 .putString(KEY_UI_STYLE, UiStyle.DEFAULT.key)
                 .putBoolean(KEY_UI_STYLE_V3, true)
+                .apply()
+        }
+        // 3.4 起「液态玻璃」不再是独立风格：旧选择迁移为 Material 3 + 打开液态玻璃开关
+        if (prefs.getString(KEY_UI_STYLE, null) == UiStyle.LEGACY_LIQUID_KEY) {
+            prefs.edit()
+                .putString(KEY_UI_STYLE, UiStyle.MATERIAL.key)
+                .putBoolean(KEY_LIQUID_GLASS, true)
                 .apply()
         }
     }
@@ -117,6 +131,7 @@ class AppStore(context: Context) {
     companion object {
         const val KEY_UI_STYLE = "ui_style"
         const val KEY_UI_STYLE_V3 = "ui_style_v3"
+        const val KEY_LIQUID_GLASS = "liquid_glass_enabled"
         const val KEY_RESOLVE_MODE = "resolve_mode"
         const val KEY_ALLOW_MATCH = "allow_match"
         const val KEY_FAVORITES = "favorites"

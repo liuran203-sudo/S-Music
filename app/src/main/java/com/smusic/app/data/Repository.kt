@@ -78,6 +78,9 @@ class MusicRepository(private val context: Context) {
     private val _uiStyle = MutableStateFlow(UiStyle.of(store.uiStyle))
     val uiStyle: StateFlow<UiStyle> = _uiStyle.asStateFlow()
 
+    private val _liquidGlass = MutableStateFlow(store.liquidGlass)
+    val liquidGlass: StateFlow<Boolean> = _liquidGlass.asStateFlow()
+
     private val _resolveMode = MutableStateFlow(ResolveMode.of(store.resolveMode))
     val resolveMode: StateFlow<ResolveMode> = _resolveMode.asStateFlow()
 
@@ -91,6 +94,7 @@ class MusicRepository(private val context: Context) {
         runCatching {
             store.ensureUiStyleMigrated()
             _uiStyle.value = UiStyle.of(store.uiStyle)
+            _liquidGlass.value = store.liquidGlass
             seedBuiltInIfNeeded()
             val active = _activeSourceId.value?.takeIf { id -> _sources.value.any { it.id == id } }
                 ?: _sources.value.firstOrNull()?.id
@@ -611,6 +615,11 @@ class MusicRepository(private val context: Context) {
     fun setUiStyle(style: UiStyle) {
         _uiStyle.value = style
         store.uiStyle = style.key
+    }
+
+    fun setLiquidGlass(enabled: Boolean) {
+        _liquidGlass.value = enabled
+        store.liquidGlass = enabled
     }
 
     fun setResolveMode(mode: ResolveMode) {

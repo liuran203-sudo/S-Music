@@ -99,33 +99,17 @@ fun Modifier.glassSurface(
         style == UiStyle.COUI && shape is RoundedCornerShape -> RoundedCornerShape(24.dp)
         else -> shape
     }
+    // 液态玻璃：真正的背景采样 + 模糊 + （Android 13+）AGSL 折射，见 LiquidGlass.kt
+    if (p.glass && LocalGlassBackdrop.current != null) {
+        return this.liquidGlassSurface(effectiveShape, alpha = alpha, elevation = elevation)
+    }
     return when {
         p.glass -> {
-            val fill = Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.18f * alpha),
-                    Color.White.copy(alpha = 0.05f * alpha)
-                )
-            )
-            val edge = Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.44f * alpha),
-                    Color.White.copy(alpha = 0.08f * alpha)
-                )
-            )
+            // 无背景采样时的降级：半透明玻璃体 + 高光描边
             this
-                .then(
-                    if (elevation > 0.dp) {
-                        Modifier.shadow(
-                            elevation, effectiveShape, clip = false,
-                            ambientColor = Color.Black.copy(alpha = 0.45f),
-                            spotColor = Color.Black.copy(alpha = 0.45f)
-                        )
-                    } else Modifier
-                )
                 .clip(effectiveShape)
-                .background(fill, effectiveShape)
-                .border(1.dp, edge, effectiveShape)
+                .background(Color.White.copy(alpha = 0.12f * alpha), effectiveShape)
+                .border(1.dp, Color.White.copy(alpha = 0.22f * alpha), effectiveShape)
         }
         style == UiStyle.MIUIX -> {
             // HyperOS：纯色卡片，不描边、不投影
@@ -428,6 +412,16 @@ fun PrimaryPillButton(
     icon: ImageVector? = null,
     enabled: Boolean = true
 ) {
+    // Miuix / COUI 风格下直接使用组件库的真实 Button（实心胶囊）
+    if (icon == null && UsesLibraryChrome) {
+        PlatformPrimaryButton(
+            text = text,
+            onClick = onClick,
+            modifier = modifier.alpha(if (enabled) 1f else 0.45f),
+            enabled = enabled
+        )
+        return
+    }
     val glass = CurrentPalette.glass
     val shape = CircleShape
     Row(
@@ -636,10 +630,10 @@ fun MiniPlayer(
         (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
     } else 0f
     val glass = CurrentPalette.glass
-    val shape = when (CurrentStyle) {
-        UiStyle.MIUIX -> RoundedCornerShape(16.dp)
-        UiStyle.COUI -> RoundedCornerShape(24.dp)
-        UiStyle.LIQUID -> RoundedCornerShape(26.dp)
+    val shape = when {
+        glass -> RoundedCornerShape(26.dp)
+        CurrentStyle == UiStyle.MIUIX -> RoundedCornerShape(16.dp)
+        CurrentStyle == UiStyle.COUI -> RoundedCornerShape(24.dp)
         else -> RoundedCornerShape(22.dp)
     }
     val fg = if (glass) Color.White else TextPrimary

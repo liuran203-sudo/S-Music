@@ -25,6 +25,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smusic.app.data.UiStyle
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as CouiColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.ThemeController as CouiThemeController
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode as MiuixColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController as MiuixThemeController
 
 /** 播放页主视觉形态：方形封面 / 液态玻璃 / 大圆角卡片 / 圆形封面。 */
 enum class PlayerStyle { GLASS, CARD, CIRCLE }
@@ -147,9 +153,8 @@ private fun paletteFromScheme(s: ColorScheme): AppPalette {
     )
 }
 
-// ── MIUIX（小米 HyperOS / Miuix 风格） ───────────────────
-// 参考 https://compose-miuix-ui.github.io/miuix/zh_CN/ ：
-// 纯色浅灰背景、16dp 圆角白卡片、HyperOS 蓝 #3482FF、大标题顶栏 + 底部导航栏、胶囊按钮。
+// ── MIUIX（真实 Miuix 组件库） ───────────────────────────
+// 主题配色由 MiuixTheme 提供（HyperOS 蓝 #3482FF），这里只给出与 Miuix 对齐的页面级配色。
 
 private fun miuixPalette(dark: Boolean): AppPalette = if (dark) AppPalette(
     ink = Color(0xFF000000),
@@ -205,10 +210,8 @@ private fun miuixPalette(dark: Boolean): AppPalette = if (dark) AppPalette(
     glass = false
 )
 
-// ── COUI（ColorOS 17 风格） ──────────────────────────────
-// 参考 https://suqi8.github.io/coui/zh_CN/ ：
-// 纯色浅灰背景、24dp 大圆角卡片 + 柔和外阴影、卡片列表分组内缩分隔线、
-// 分组标题 + 偏好项行、ColorOS 绿 #1FB36B、胶囊按钮。
+// ── COUI（真实 COUI 组件库） ─────────────────────────────
+// 主题配色由 COUITheme 提供（ColorOS 绿 #1FB36B），这里只给出与 COUI 对齐的页面级配色。
 
 private fun couiPalette(dark: Boolean): AppPalette = if (dark) AppPalette(
     ink = Color(0xFF0A0A0A),
@@ -264,49 +267,60 @@ private fun couiPalette(dark: Boolean): AppPalette = if (dark) AppPalette(
     glass = false
 )
 
-// ── 液态玻璃（Liquid Glass） ─────────────────────────────
+// ── 液态玻璃（可叠加在所有风格上的材质开关） ──────────────
+// 开启后页面统一使用深空通透底 + 明亮强调色，控件由 LiquidGlass.kt 实时采样背景并做折射。
 
-private val liquidPalette = AppPalette(
-    ink = Color(0xFF05060A),
-    inkSoft = Color(0xFF0B0D14),
-    surface1 = Color(0xFF11141D),
-    surface2 = Color(0xFF191D29),
-    surface3 = Color(0xFF232838),
-    accent = Color(0xFF6EA8FF),
-    accentSoft = Color(0xFF1B2B47),
-    accent2 = Color(0xFFFF6B8B),
-    amber = Color(0xFFFFC857),
-    mint = Color(0xFF4CD7B0),
-    textPrimary = Color(0xFFF7F8FC),
-    textSecondary = Color(0xFFB6BDD2),
-    textMuted = Color(0xFF7A829B),
-    danger = Color(0xFFFF6B6F),
-    onAccent = Color(0xFF061224),
-    divider = Color(0x24FFFFFF),
-    isLight = false,
-    accentGradient = listOf(Color(0xFF6EA8FF), Color(0xFF9B7BFF)),
-    sunsetGradient = listOf(Color(0xFFFF6B8B), Color(0xFFFFB86B)),
-    mintGradient = listOf(Color(0xFF4CD7B0), Color(0xFF6EA8FF)),
-    violetGradient = listOf(Color(0xFF9B7BFF), Color(0xFFFF6B8B)),
-    cardRadius = 26.dp,
-    playerStyle = PlayerStyle.GLASS,
-    bgStyle = BgStyle.LIQUID,
-    glass = true
-)
+private fun AppPalette.withGlass(): AppPalette {
+    if (glass) return this
+    val glassAccent = when {
+        accent.luminance() > 0.45f -> accent
+        else -> Color(0xFF7DB4FF)
+    }
+    return copy(
+        ink = Color(0xFF05060A),
+        inkSoft = Color(0xFF0B0D14),
+        surface1 = Color(0xFF11141D),
+        surface2 = Color(0xFF191D29),
+        surface3 = Color(0xFF232838),
+        accent = glassAccent,
+        accentSoft = Color(0xFF1B2B47),
+        accent2 = Color(0xFFFF6B8B),
+        amber = Color(0xFFFFC857),
+        mint = Color(0xFF4CD7B0),
+        textPrimary = Color(0xFFF7F8FC),
+        textSecondary = Color(0xFFB6BDD2),
+        textMuted = Color(0xFF7A829B),
+        danger = Color(0xFFFF6B6F),
+        onAccent = Color(0xFF061224),
+        divider = Color(0x24FFFFFF),
+        isLight = false,
+        accentGradient = listOf(Color(0xFF6EA8FF), Color(0xFF9B7BFF)),
+        sunsetGradient = listOf(Color(0xFFFF6B8B), Color(0xFFFFB86B)),
+        mintGradient = listOf(Color(0xFF4CD7B0), Color(0xFF6EA8FF)),
+        violetGradient = listOf(Color(0xFF9B7BFF), Color(0xFFFF6B8B)),
+        playerStyle = PlayerStyle.GLASS,
+        bgStyle = BgStyle.LIQUID,
+        glass = true
+    )
+}
 
 val UiStyle.palette: AppPalette
-    get() = when (this) {
-
-        UiStyle.MATERIAL -> ThemeState.materialScheme?.let { paletteFromScheme(it) }
-            ?: materialBaseline(ThemeState.materialDark)
-        UiStyle.MIUIX -> miuixPalette(ThemeState.systemDark)
-        UiStyle.COUI -> couiPalette(ThemeState.systemDark)
-        UiStyle.LIQUID -> liquidPalette
+    get() {
+        val base = when (this) {
+            UiStyle.MATERIAL -> ThemeState.materialScheme?.let { paletteFromScheme(it) }
+                ?: materialBaseline(ThemeState.materialDark)
+            UiStyle.MIUIX -> miuixPalette(ThemeState.systemDark)
+            UiStyle.COUI -> couiPalette(ThemeState.systemDark)
+        }
+        return if (ThemeState.liquidGlass) base.withGlass() else base
     }
 
 /** 当前皮肤状态：由 MainActivity 在组合之外写入，颜色 getter 读取它实现全局换肤。 */
 object ThemeState {
     var style: UiStyle by mutableStateOf(UiStyle.MATERIAL)
+
+    /** 液态玻璃开关（独立于界面风格）。 */
+    var liquidGlass: Boolean by mutableStateOf(false)
 
     /** Material 3 动态取色结果（Android 12+ 跟随壁纸），由 SMusicTheme 在 SideEffect 中写入。 */
     var materialScheme: ColorScheme? by mutableStateOf(null)
@@ -322,10 +336,11 @@ val CurrentStyle: UiStyle get() = ThemeState.style
 val CurrentPalette: AppPalette get() = ThemeState.style.palette
 val IsLightTheme: Boolean get() = ThemeState.style.palette.isLight
 val IsMaterialStyle: Boolean get() = ThemeState.style == UiStyle.MATERIAL
-val IsGlassStyle: Boolean get() = ThemeState.style.palette.glass
+val IsGlassStyle: Boolean get() = ThemeState.liquidGlass
+/** 液态玻璃材质开关（真实材质渲染仅在开关开启时启用）。 */
+val IsGlassEnabled: Boolean get() = ThemeState.liquidGlass
 val IsMiuixStyle: Boolean get() = ThemeState.style == UiStyle.MIUIX
 val IsCouiStyle: Boolean get() = ThemeState.style == UiStyle.COUI
-val IsLiquidStyle: Boolean get() = ThemeState.style == UiStyle.LIQUID
 
 /** 卡片圆角（按风格归一：Miuix 16dp / COUI 24dp / 其他跟随调色板）。 */
 val FlavorCardRadius: Dp
@@ -438,11 +453,24 @@ private fun appTypography(style: UiStyle): Typography {
     )
 }
 
+/**
+ * 全局主题：
+ * - Material 3：MaterialTheme + 动态取色；
+ * - Miuix：在 MaterialTheme 外层/内层叠加真实的 [MiuixTheme]（top.yukonga.miuix.kmp），
+ *   所有 Miuix 组件（顶栏 / 底栏 / 偏好项 / 按钮 / 开关…）都从 MiuixTheme 取色；
+ * - COUI：叠加真实的 [COUITheme]（io.github.suqi8.coui.kmp），所有 COUI 组件从 COUITheme 取色；
+ * - 液态玻璃：独立开关，开启时 [ThemeState.liquidGlass] 为 true，页面配色与材质统一切换到玻璃模式。
+ */
 @Composable
-fun SMusicTheme(style: UiStyle = ThemeState.style, content: @Composable () -> Unit) {
+fun SMusicTheme(
+    style: UiStyle = ThemeState.style,
+    liquidGlass: Boolean = ThemeState.liquidGlass,
+    content: @Composable () -> Unit
+) {
     val dark = isSystemInDarkTheme()
     val context = LocalContext.current
-    val materialScheme: ColorScheme? = if (style == UiStyle.MATERIAL) {
+    val glass = liquidGlass
+    val materialScheme: ColorScheme? = if (style == UiStyle.MATERIAL && !glass) {
         remember(dark) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -454,16 +482,35 @@ fun SMusicTheme(style: UiStyle = ThemeState.style, content: @Composable () -> Un
     // 在组合外同步系统深浅色与 Material 动态配色，供非 @Composable 的 palette getter 读取
     SideEffect {
         ThemeState.systemDark = dark
+        ThemeState.liquidGlass = glass
         ThemeState.materialScheme = materialScheme
         ThemeState.materialDark = dark
     }
     val p = when (style) {
-        UiStyle.MATERIAL -> materialScheme?.let { paletteFromScheme(it) } ?: materialBaseline(dark)
+        UiStyle.MATERIAL -> (materialScheme?.let { paletteFromScheme(it) } ?: materialBaseline(dark))
+            .let { if (glass) it.withGlass() else it }
         else -> style.palette
     }
+    val miuixController = remember(style, dark, glass) {
+        MiuixThemeController(
+            colorSchemeMode = if (glass) MiuixColorSchemeMode.Dark else MiuixColorSchemeMode.System,
+            keyColor = Color(0xFF3482FF)
+        )
+    }
+    val couiController = remember(style, dark, glass) {
+        CouiThemeController(
+            colorSchemeMode = if (glass) CouiColorSchemeMode.Dark else CouiColorSchemeMode.System,
+            keyColor = Color(0xFF1FB36B)
+        )
+    }
     MaterialTheme(
-        colorScheme = if (style == UiStyle.MATERIAL) materialScheme ?: colorSchemeFor(p) else colorSchemeFor(p),
-        typography = appTypography(style),
-        content = content
-    )
+        colorScheme = if (style == UiStyle.MATERIAL && !glass) materialScheme ?: colorSchemeFor(p) else colorSchemeFor(p),
+        typography = appTypography(style)
+    ) {
+        when (style) {
+            UiStyle.MIUIX -> MiuixTheme(controller = miuixController, content = content)
+            UiStyle.COUI -> COUITheme(controller = couiController, content = content)
+            else -> content()
+        }
+    }
 }

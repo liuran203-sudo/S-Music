@@ -77,12 +77,23 @@ fun LibraryScreen(
     var newPlaylistName by remember { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize()) {
-        SegmentedTabs(
-            labels = listOf("收藏 ${favorites.size}", "最近 ${history.size}", "歌单 ${playlists.size}"),
-            selected = tab,
-            onSelect = onTabChange,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
+        val tabLabels = listOf("收藏 ${favorites.size}", "最近 ${history.size}", "歌单 ${playlists.size}")
+        if (UsesLibraryChrome) {
+            // 真实的 Miuix / COUI TabRow
+            PlatformTabRow(
+                tabs = tabLabels,
+                selectedIndex = tab,
+                onTabSelected = onTabChange,
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            SegmentedTabs(
+                labels = tabLabels,
+                selected = tab,
+                onSelect = onTabChange,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (tab) {

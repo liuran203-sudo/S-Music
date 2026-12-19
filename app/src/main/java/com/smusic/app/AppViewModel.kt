@@ -51,6 +51,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val searchHistory = repo.searchHistory
     val defaultQuality = repo.defaultQuality
     val uiStyle = repo.uiStyle
+    val liquidGlass = repo.liquidGlass
     val resolveMode = repo.resolveMode
     val allowMatch = repo.allowMatch
 
@@ -204,6 +205,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setUiStyle(style: UiStyle) {
         repo.setUiStyle(style)
+    }
+
+    fun setLiquidGlass(enabled: Boolean) {
+        repo.setLiquidGlass(enabled)
+        toast(if (enabled) "液态玻璃已开启" else "液态玻璃已关闭")
     }
 
     fun setResolveMode(mode: ResolveMode) {

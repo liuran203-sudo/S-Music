@@ -72,7 +72,7 @@ import com.smusic.app.data.ResolveMode
 import com.smusic.app.data.UiStyle
 import java.io.File
 
-private const val APP_VERSION = "v3.3-beta"
+private const val APP_VERSION = "v3.4-beta"
 
 private class SettingsColors {
     val glass = CurrentPalette.glass
@@ -93,6 +93,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val c = SettingsColors()
     val uiStyle by viewModel.uiStyle.collectAsStateWithLifecycle()
+    val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
     val resolveMode by viewModel.resolveMode.collectAsStateWithLifecycle()
     val allowMatch by viewModel.allowMatch.collectAsStateWithLifecycle()
     val defaultQuality by viewModel.defaultQuality.collectAsStateWithLifecycle()
@@ -124,11 +125,52 @@ fun SettingsScreen(
                 if (style != UiStyle.entries.last()) RowDivider(c)
             }
             Text(
-                "4 套界面风格，均为独立版式而非换色：Material 3 动态取色 / MIUIX（小米 HyperOS / Miuix：16dp 卡片 + 通栏底栏 + 大标题）/ COUI（ColorOS 17：24dp 卡片 + 分组分隔线 + 胶囊底栏）/ 液态玻璃（模糊背景 + 流动光晕 + 可滑动玻璃底栏）。",
+                "3 套界面风格，均为独立版式而非换色：Material 3 动态取色 / Miuix（真实 Miuix 组件库：大标题顶栏 + 16dp 卡片 + 通栏底栏）/ COUI（真实 ColorOS 组件库：24dp 卡片 + 分组偏好项 + 通栏底栏）。液态玻璃不再是独立风格，而是下方「材质」里的开关，可叠加在任意风格之上。",
                 color = c.fg3,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
             )
+        }
+
+        // ── 材质：液态玻璃开关 ──────────────────────────────
+        val glassDesc = "独立开关，可叠加在任意界面风格上：Android 13+ 实时折射（AGSL 透镜 + 色散），Android 12 背景模糊，更低版本半透明降级。"
+        if (UsesLibraryChrome) {
+            PlatformSettingsGroup(title = "材质") {
+                PlatformSwitchPreference(
+                    title = "液态玻璃",
+                    summary = glassDesc,
+                    checked = liquidGlass,
+                    onCheckedChange = { viewModel.setLiquidGlass(it) }
+                )
+            }
+        } else {
+            SettingsCard(title = "材质", colors = c) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { viewModel.setLiquidGlass(!liquidGlass) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("液态玻璃", color = c.fg, style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(2.dp))
+                        Text(glassDesc, color = c.fg2, style = MaterialTheme.typography.labelSmall)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Switch(
+                        checked = liquidGlass,
+                        onCheckedChange = { viewModel.setLiquidGlass(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = c.accent,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = Veil.copy(alpha = 0.18f),
+                            uncheckedBorderColor = Color.Transparent
+                        )
+                    )
+                }
+            }
         }
 
         // ── 播放解析 ───────────────────────────────────────
@@ -157,31 +199,37 @@ fun SettingsScreen(
                 }
                 RowDivider(c)
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("跨平台匹配同曲", color = c.fg, style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        "原平台无解时借用其他平台音频，歌曲信息仍显示你选中的那首",
-                        color = c.fg2,
-                        style = MaterialTheme.typography.labelSmall
+            val matchDesc = "原平台无解时借用其他平台音频，歌曲信息仍显示你选中的那首"
+            if (UsesLibraryChrome) {
+                PlatformSwitchPreference(
+                    title = "跨平台匹配同曲",
+                    summary = matchDesc,
+                    checked = allowMatch,
+                    onCheckedChange = { viewModel.setAllowMatch(it) }
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("跨平台匹配同曲", color = c.fg, style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(2.dp))
+                        Text(matchDesc, color = c.fg2, style = MaterialTheme.typography.labelSmall)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Switch(
+                        checked = allowMatch,
+                        onCheckedChange = { viewModel.setAllowMatch(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = c.accent,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = Veil.copy(alpha = 0.18f),
+                            uncheckedBorderColor = Color.Transparent
+                        )
                     )
                 }
-                Spacer(Modifier.width(10.dp))
-                Switch(
-                    checked = allowMatch,
-                    onCheckedChange = { viewModel.setAllowMatch(it) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = c.accent,
-                        uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = Veil.copy(alpha = 0.18f),
-                        uncheckedBorderColor = Color.Transparent
-                    )
-                )
             }
             RowDivider(c)
             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -491,9 +539,9 @@ fun SettingsScreen(
                 Spacer(Modifier.height(14.dp))
                 InfoLine(Icons.Rounded.GraphicEq, "播放引擎：应用内直连解析（网易云 / 酷狗 / 酷我 / QQ音乐）+ 内置 fish_music 落雪音源回退；解析在 IO 线程执行，失败自动切换线路。", c)
                 Spacer(Modifier.height(8.dp))
-                InfoLine(Icons.Rounded.Palette, "界面风格：现代简约胶囊风 + 悬浮底栏；液态玻璃使用模糊封面背景、流动光晕、高光渐变与高光描边（参考 origo-x / legado-with-MD3）。", c)
+                InfoLine(Icons.Rounded.Palette, "界面风格：Material 3 动态取色 / Miuix / COUI，其中 Miuix 与 COUI 直接接入各自官方组件库（真实主题、顶栏、底栏、卡片、按钮、Tab 与偏好项）；液态玻璃是独立材质开关，开启后在任意风格上叠加背景模糊 + 折射（Android 13+ AGSL 透镜与色散，Android 12 模糊，更低版本半透明降级）。", c)
                 Spacer(Modifier.height(8.dp))
-                InfoLine(Icons.Rounded.Info, "播放页：左右滑动或轻点封面在封面与歌词间切换；Apple Music 风格逐句高亮歌词，点击任意一句可跳转。", c)
+                InfoLine(Icons.Rounded.Info, "播放页：Apple Music 风格正在播放页 —— 封面模糊氛围背景、大圆角封面（轻点或左滑切歌词）、收藏与歌单入口、可拖动细进度条（剩余时长 -m:ss）、白色圆形播放键与随机/循环；歌词左对齐大号粗体、逐句高亮、远处渐隐，点击任意一句可跳转。", c)
             }
         }
     }
@@ -516,6 +564,11 @@ private fun DiagBadge(text: String, color: Color) {
 
 @Composable
 private fun SettingsCard(title: String, colors: SettingsColors, content: @Composable () -> Unit) {
+    // Miuix / COUI 风格（非液态玻璃）：直接使用组件库的真实 Card + 分组标题
+    if (UsesLibraryChrome) {
+        PlatformSettingsGroup(title = title) { content() }
+        return
+    }
     val style = CurrentStyle
     val miuix = style == UiStyle.MIUIX
     val coui = style == UiStyle.COUI
@@ -612,12 +665,11 @@ private fun StyleRow(
 @Composable
 private fun StyleSwatch(style: UiStyle, modifier: Modifier = Modifier) {
     val p = style.palette
-    val glass = p.glass
+    val glass = false
     val miuix = style == UiStyle.MIUIX
     val coui = style == UiStyle.COUI
     val fullBar = miuix || coui
     val outerRadius = when (style) {
-        UiStyle.LIQUID -> 12.dp
         UiStyle.COUI -> 10.dp
         UiStyle.MIUIX -> 9.dp
         else -> 8.dp
@@ -656,7 +708,7 @@ private fun StyleSwatch(style: UiStyle, modifier: Modifier = Modifier) {
             Box(
                 Modifier
                     .size(12.dp)
-                    .clip(RoundedCornerShape(if (style == UiStyle.COUI) 6.dp else if (style == UiStyle.LIQUID) 4.dp else 3.dp))
+                    .clip(RoundedCornerShape(if (style == UiStyle.COUI) 6.dp else 3.dp))
                     .background(if (glass) Brush.linearGradient(listOf(Color(0xFF6EA8FF), Color(0xFF9B7BFF))) else Brush.linearGradient(listOf(p.accent, p.accent)))
             )
             Spacer(Modifier.width(3.dp))
@@ -723,6 +775,27 @@ private fun SettingsActionRow(
     colors: SettingsColors,
     onClick: () -> Unit
 ) {
+    // Miuix / COUI：使用组件库真实的 ArrowPreference（左侧图标作为 startAction）
+    if (UsesLibraryChrome) {
+        val badge: @Composable () -> Unit = {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(colors.fg3.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = colors.fg2, modifier = Modifier.size(16.dp))
+            }
+        }
+        PlatformArrowPreference(
+            title = title,
+            summary = subtitle,
+            onClick = onClick,
+            startAction = badge
+        )
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()

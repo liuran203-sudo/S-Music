@@ -77,6 +77,10 @@ import com.smusic.app.AppViewModel
 import com.smusic.app.data.EngineState
 import com.smusic.app.data.Song
 import com.smusic.app.data.UiStyle
+import io.github.suqi8.coui.kmp.icon.extended.Contacts
+import io.github.suqi8.coui.kmp.icon.extended.Folder
+import io.github.suqi8.coui.kmp.icon.extended.Music
+import io.github.suqi8.coui.kmp.icon.extended.Search
 import kotlin.math.roundToInt
 
 private enum class MainTab(val key: String, val label: String, val subtitle: String, val icon: ImageVector) {
@@ -164,7 +168,8 @@ fun SMusicRoot(viewModel: AppViewModel) {
 
     val style = CurrentStyle
     val glass = CurrentPalette.glass
-    val fullBottomBar = style == UiStyle.MIUIX || style == UiStyle.COUI
+    // Miuix / COUI 非玻璃模式：顶栏、底栏、设置卡片直接使用真实组件库
+    val libraryChrome = UsesLibraryChrome
     val fg = if (glass) Color.White else TextPrimary
     val fg2 = if (glass) Color.White.copy(alpha = 0.62f) else TextSecondary
     val openedPlaylist = openedPlaylistId?.let { id -> playlists.firstOrNull { it.id == id } }
@@ -192,7 +197,7 @@ fun SMusicRoot(viewModel: AppViewModel) {
     // 液态玻璃：背景采样状态（仅玻璃风格使用，其余风格为普通卡片）
     val backdrop = rememberGlassBackdropState()
     val bottomReserve = when {
-        fullBottomBar -> if (playerState.currentSong != null) 166.dp else 78.dp
+        libraryChrome -> if (playerState.currentSong != null) 188.dp else 104.dp
         else -> if (playerState.currentSong != null) 170.dp else 104.dp
     }
 
@@ -207,14 +212,23 @@ fun SMusicRoot(viewModel: AppViewModel) {
                 AppBackground {
                     Column(Modifier.fillMaxSize()) {
                         if (!glass) {
-                            AppHeader(
-                                title = headerTitle,
-                                subtitle = headerSubtitle,
-                                style = style,
-                                fg = fg,
-                                fg2 = fg2,
-                                onBack = headerBack
-                            )
+                            if (libraryChrome) {
+                                // 真实的 Miuix / COUI SmallTopAppBar（自带状态栏 insets 与返回按钮）
+                                PlatformTopBar(
+                                    title = headerTitle,
+                                    subtitle = headerSubtitle,
+                                    onBack = headerBack
+                                )
+                            } else {
+                                AppHeader(
+                                    title = headerTitle,
+                                    subtitle = headerSubtitle,
+                                    style = style,
+                                    fg = fg,
+                                    fg2 = fg2,
+                                    onBack = headerBack
+                                )
+                            }
                         } else {
                             // 给悬浮玻璃顶栏留出空间（状态栏 + 顶栏内容）
                             Spacer(Modifier.statusBarsPadding().height(66.dp))
@@ -318,10 +332,27 @@ fun SMusicRoot(viewModel: AppViewModel) {
                             onNext = { viewModel.next() }
                         )
                     }
-                    Spacer(Modifier.height(if (fullBottomBar) 8.dp else 10.dp))
+                    Spacer(Modifier.height(if (libraryChrome) 8.dp else 10.dp))
                 }
-                if (fullBottomBar) {
-                    FullBottomBar(current = tab, onSelect = selectTab, style = style)
+                if (libraryChrome) {
+                    // 真实的 Miuix / COUI 底部导航栏（通栏、自带导航栏 insets）
+                    // COUI 风格使用 COUI 图标库（coui-icons）的真实图标
+                    val items = if (style == UiStyle.COUI) {
+                        listOf(
+                            PlatformNavItem("发现", io.github.suqi8.coui.kmp.icon.COUIIcons.Search),
+                            PlatformNavItem("资料库", io.github.suqi8.coui.kmp.icon.COUIIcons.Music),
+                            PlatformNavItem("本地", io.github.suqi8.coui.kmp.icon.COUIIcons.Folder),
+                            PlatformNavItem("我的", io.github.suqi8.coui.kmp.icon.COUIIcons.Contacts)
+                        )
+                    } else {
+                        MainTab.entries.map { PlatformNavItem(it.label, it.icon) }
+                    }
+                    val index = MainTab.entries.indexOf(tab).coerceAtLeast(0)
+                    when (style) {
+                        UiStyle.MIUIX -> PlatformMiuixBottomBar(items, index) { selectTab(MainTab.entries[it]) }
+                        UiStyle.COUI -> PlatformCouiBottomBar(items, index) { selectTab(MainTab.entries[it]) }
+                        else -> Unit
+                    }
                 } else {
                     Box(
                         modifier = Modifier
@@ -395,7 +426,7 @@ fun SMusicRoot(viewModel: AppViewModel) {
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(start = 16.dp, end = 16.dp, bottom = if (showPlayer) 96.dp else if (fullBottomBar) 150.dp else 178.dp)
+                    .padding(start = 16.dp, end = 16.dp, bottom = if (showPlayer) 96.dp else if (libraryChrome) 150.dp else 178.dp)
             ) { data ->
                 Snackbar(
                     snackbarData = data,
@@ -605,117 +636,3 @@ private fun FloatingDock(current: MainTab, onSelect: (MainTab) -> Unit, glass: B
     }
 }
 
-/** Miuix（HyperOS）底部导航栏：通栏浅色/深色底、选中项胶囊底色 + 主题蓝。 */
-@Composable
-private fun MiuixBottomBar(current: MainTab, onSelect: (MainTab) -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Surface1)
-            .navigationBarsPadding()
-    ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Divider.copy(alpha = 0.9f)))
-        Row(
-            modifier = Modifier.fillMaxWidth().height(60.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MainTab.entries.forEach { item ->
-                val selected = item == current
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable { onSelect(item) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(54.dp)
-                            .height(28.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (selected) Coral.copy(alpha = 0.14f) else Color.Transparent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            item.icon,
-                            contentDescription = item.label,
-                            tint = if (selected) Coral else TextMuted,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        item.label,
-                        color = if (selected) Coral else TextMuted,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** COUI（ColorOS 17）底部导航栏：通栏卡片底色、选中项胶囊指示 + ColorOS 绿。 */
-@Composable
-private fun CouiBottomBar(current: MainTab, onSelect: (MainTab) -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Surface1)
-            .navigationBarsPadding()
-    ) {
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(Divider.copy(alpha = 0.7f)))
-        Row(
-            modifier = Modifier.fillMaxWidth().height(62.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MainTab.entries.forEach { item ->
-                val selected = item == current
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable { onSelect(item) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(56.dp)
-                            .height(30.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(if (selected) Coral.copy(alpha = 0.12f) else Color.Transparent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            item.icon,
-                            contentDescription = item.label,
-                            tint = if (selected) Coral else TextMuted,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        item.label,
-                        color = if (selected) Coral else TextMuted,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FullBottomBar(current: MainTab, onSelect: (MainTab) -> Unit, style: UiStyle) {
-    when (style) {
-        UiStyle.MIUIX -> MiuixBottomBar(current, onSelect)
-        UiStyle.COUI -> CouiBottomBar(current, onSelect)
-        else -> MiuixBottomBar(current, onSelect)
-    }
-}
