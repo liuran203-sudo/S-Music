@@ -23,7 +23,9 @@ object DirectResolver {
     data class Resolved(
         val url: String,
         val via: String,
-        val matchedPlatform: String? = null
+        val matchedPlatform: String? = null,
+        /** 跨平台匹配到的实际歌曲（仅借用音频地址时也会带回，供 UI 换封面/名称/平台标）。 */
+        val matchedSong: Song? = null
     )
 
     /** 校验通过的音频地址与其完整大小（字节）。 */
@@ -186,10 +188,10 @@ object DirectResolver {
     }
 
     /** 跨平台匹配同曲，仅借用音频地址。 */
-    private suspend fun crossResolve(song: Song, quality: String, onLog: (String) -> Unit): Resolved? {
+    suspend fun crossResolve(song: Song, quality: String, onLog: (String) -> Unit = {}): Resolved? {
         val query = listOf(
             song.name,
-            song.singer.substringBefore("、").substringBefore("/")
+            song.singer.substringBefore("、").substringBefore("/").substringBefore("&")
         ).filter { it.isNotBlank() }.joinToString(" ")
         // 优先匹配能拿到完整音轨的平台（QQ 公共解析、酷我直连较稳），最后再试网易/酷狗
         val order = listOf("tx", "kw", "wy", "kg").filter { it != song.source }
@@ -199,7 +201,7 @@ object DirectResolver {
             val best = pickBest(song, candidates) ?: continue
             val r = resolveOwn(best, quality, onLog) ?: continue
             onLog("跨平台匹配成功：${Platform.labelOf(best.source)} · ${best.name} - ${best.singer}")
-            return Resolved(url = r.url, via = "跨平台匹配", matchedPlatform = best.source)
+            return Resolved(url = r.url, via = "跨平台匹配", matchedPlatform = best.source, matchedSong = best)
         }
         return null
     }

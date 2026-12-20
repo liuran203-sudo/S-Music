@@ -33,7 +33,14 @@ import java.util.concurrent.ConcurrentHashMap
 
 enum class AddToPlaylistResult { ADDED, EXISTS, NOT_FOUND }
 
-data class PlaybackResolved(val url: String, val via: String, val song: Song, val matchedFrom: String? = null)
+data class PlaybackResolved(
+    val url: String,
+    val via: String,
+    val song: Song,
+    val matchedFrom: String? = null,
+    /** 跨平台/换源匹配到的实际歌曲（含歌名/歌手/封面），用于提示并替换播放信息。 */
+    val matchedSong: Song? = null
+)
 
 class MusicRepository(private val context: Context) {
     private val store = AppStore(context)
@@ -112,35 +119,45 @@ class MusicRepository(private val context: Context) {
     }
 
     private fun seedBuiltInIfNeeded() {
-        // 移除所有旧的内置音源（脚本取链已大面积失效或版本过旧），统一替换为内置 fish_music
-        val existing = _sources.value.filterNot { it.builtIn || it.id == LEGACY_BUILTIN_ID || it.id.startsWith("builtin") }.toMutableList()
-        val script = runCatching {
-            context.assets.open("sources/fish.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        // 移除所有旧的内置音源，统一替换为内置多音源：fish_music + 轻量音源（四平台多线路）
+        val existing = _sources.value
+            .filterNot { it.builtIn || it.id == LEGACY_BUILTIN_ID || it.id.startsWith("builtin") }
+            .toMutableList()
+        fun loadAsset(path: String): String? = runCatching {
+            context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
         }.getOrNull()
-        if (script != null && script.length > 40) {
+
+        val builtins = listOf(
+            BUILTIN_ID to "sources/fish.js",
+            QINGLIANG_ID to "sources/qingliang.js"
+        )
+        for ((id, asset) in builtins) {
+            val script = loadAsset(asset) ?: continue
+            if (script.length <= 40) continue
             runCatching {
                 val meta = parseScriptMeta(script)
-                val idx = existing.indexOfFirst { it.id == BUILTIN_ID }
-                val fresh = UserSource(
-                    id = BUILTIN_ID,
-                    name = meta.name.ifBlank { "fish_music" },
-                    description = meta.description,
-                    version = meta.version,
-                    author = meta.author,
-                    homepage = meta.homepage,
-                    script = script,
-                    builtIn = true,
-                    supported = if (idx >= 0) existing[idx].supported else emptyMap()
+                val old = _sources.value.firstOrNull { it.id == id }
+                existing.add(
+                    UserSource(
+                        id = id,
+                        name = meta.name.ifBlank { id.removePrefix("builtin-") },
+                        description = meta.description,
+                        version = meta.version,
+                        author = meta.author,
+                        homepage = meta.homepage,
+                        script = script,
+                        builtIn = true,
+                        supported = old?.supported ?: emptyMap()
+                    )
                 )
-                if (idx >= 0) existing[idx] = fresh else existing.add(0, fresh)
-                _sources.value = existing
-                store.saveSources(existing)
-            }
+            }.onFailure { AppLog.log("repo", "内置音源 $asset 解析失败: ${it.message}") }
         }
+        _sources.value = existing
+        store.saveSources(existing)
         val active = _activeSourceId.value
-        if (active == null || active == LEGACY_BUILTIN_ID || active.startsWith("builtin") || _sources.value.none { it.id == active }) {
-            _activeSourceId.value = _sources.value.firstOrNull { it.id == BUILTIN_ID }?.id
-                ?: _sources.value.firstOrNull()?.id
+        if (active == null || active == LEGACY_BUILTIN_ID || active.startsWith("builtin") || existing.none { it.id == active }) {
+            _activeSourceId.value = existing.firstOrNull { it.id == BUILTIN_ID }?.id
+                ?: existing.firstOrNull()?.id
             store.activeSourceId = _activeSourceId.value
         }
         store.builtInSeeded = true
@@ -305,7 +322,7 @@ class MusicRepository(private val context: Context) {
         store.saveSources(_sources.value)
         appendLog("已删除音源「${src.name}」")
         if (_activeSourceId.value == id) {
-            val fallback = _sources.value.firstOrNull { it.id == BUILTIN_ID } ?: _sources.value.firstOrNull()
+            val fallback = _sources.value.firstOrNull { it.id == BUILTIN_ID } ?: _sources.value.firstOrNull { it.builtIn } ?: _sources.value.firstOrNull()
             if (fallback != null) {
                 scope.launch { activateSource(fallback.id) }
             } else {
@@ -361,11 +378,11 @@ class MusicRepository(private val context: Context) {
     }
 
     /**
-     * 解析播放地址。
-     * - 智能模式：应用内直连解析优先，失败后回退当前 LX 音源脚本
-     * - 脚本优先：先脚本（懒加载），再直连
-     * - 仅直连：只走直连解析
-     * 无论走哪条线路，返回的 song 始终是用户选中的原歌曲。
+     * 解析播放地址（多音源 + 跨平台）：
+     * - 智能模式：原平台直连（≤7s）→ 依次尝试所有已启用/已导入的 LX 音源（自动换源）→ 跨平台同名匹配
+     * - 脚本优先：先多音源脚本，再原平台直连，最后跨平台
+     * - 仅直连：原平台直连，再跨平台
+     * 无论走哪条线路，返回的 song 始终是用户选中的原歌曲；跨平台时 matchedFrom/matchedSong 带回实际匹配结果。
      */
     suspend fun resolveMusicUrl(song: Song, quality: String, force: Boolean = false): PlaybackResolved {
         // 本地音乐：songmid 直接存的是 content:// 媒体 URI，无需联网解析
@@ -376,23 +393,29 @@ class MusicRepository(private val context: Context) {
         val errors = mutableListOf<String>()
         AppLog.log("resolve", "开始解析 ${song.name} - ${song.singer} (${song.source}/${quality}) mode=$mode")
 
-        suspend fun tryDirect(): PlaybackResolved? {
+        suspend fun tryDirect(allowMatch: Boolean): PlaybackResolved? {
             // 直连解析内部是同步网络请求，必须切到 IO 线程，否则主线程会抛 NetworkOnMainThreadException
             val r = withContext(Dispatchers.IO) {
                 DirectResolver.resolve(
                     song = song,
                     quality = quality,
                     force = force,
-                    allowMatch = _allowMatch.value,
+                    allowMatch = allowMatch,
                     onLog = { appendLog(it) }
                 )
             }
             return r?.let {
-                PlaybackResolved(url = it.url, via = it.via, song = song, matchedFrom = it.matchedPlatform)
+                PlaybackResolved(
+                    url = it.url,
+                    via = it.via,
+                    song = song,
+                    matchedFrom = it.matchedPlatform,
+                    matchedSong = it.matchedSong
+                )
             }
         }
 
-        suspend fun tryScriptOnce(sourceId: String): PlaybackResolved? {
+        suspend fun tryScriptOnce(sourceId: String, target: Song): PlaybackResolved? {
             if (!ensureEngine(sourceId)) {
                 val cur = _engineState.value
                 if (cur is EngineState.Error) errors.add("音源初始化失败：${cur.message}")
@@ -400,26 +423,26 @@ class MusicRepository(private val context: Context) {
             }
             val ready = _engineState.value as? EngineState.Ready ?: return null
             if (ready.sourceId != sourceId) return null
-            if (!ready.supported.containsKey(song.source)) {
-                errors.add("当前音源「${ready.name}」不支持${Platform.labelOf(song.source)}")
+            if (!ready.supported.containsKey(target.source)) {
+                errors.add("当前音源「${ready.name}」不支持${Platform.labelOf(target.source)}")
                 return null
             }
             val eng = engine ?: return null
             return try {
-                val url = eng.resolveMusicUrl(song, quality)
+                val url = eng.resolveMusicUrl(target, quality)
                 if (url.isBlank()) {
                     errors.add("音源返回空地址")
                     null
                 } else {
                     // 校验脚本返回的地址确实可播且不是试听片段（酷我 VIP 歌曲常见 11 秒片段）
-                    val verified = DirectResolver.verifyUrl(url, expectedDurationSec = song.durationSec)
+                    val verified = DirectResolver.verifyUrl(url, expectedDurationSec = target.durationSec)
                     if (verified == null) {
                         appendLog("脚本返回的地址无法播放或只是试听片段：${url.take(90)}")
                         errors.add("音源返回的地址无法播放")
                         null
                     } else {
-                        appendLog("脚本取链成功 · ${ready.name} · ${song.name}")
-                        PlaybackResolved(url = verified.url, via = "脚本 · ${ready.name}", song = song)
+                        appendLog("脚本取链成功 · ${ready.name} · ${target.name}")
+                        PlaybackResolved(url = verified.url, via = "脚本 · ${ready.name}", song = target)
                     }
                 }
             } catch (e: CancellationException) {
@@ -432,35 +455,80 @@ class MusicRepository(private val context: Context) {
             }
         }
 
-        suspend fun tryScript(): PlaybackResolved? {
-            // 当前音源失败时自动回退到内置 fish_music，避免用户因旧音源/失效音源无法播放
-            val activeId = _activeSourceId.value
-            val candidates = if (activeId == null || activeId == BUILTIN_ID) {
-                listOf(BUILTIN_ID)
-            } else {
-                listOf(activeId, BUILTIN_ID)
+        /** 多音源顺序：当前启用音源 → 其它支持该平台的已导入音源 → 内置 fish_music。 */
+        fun scriptOrderFor(target: Song): List<String> {
+            val active = _activeSourceId.value
+            val out = mutableListOf<String>()
+            if (active != null) out.add(active)
+            _sources.value
+                .filter { it.id != active && it.id != BUILTIN_ID && (it.supported.containsKey(target.source) || it.builtIn) }
+                .sortedBy { if (it.builtIn) 1 else 0 }
+                .forEach { out.add(it.id) }
+            out.add(BUILTIN_ID)
+            return out.distinct().filter { id -> _sources.value.any { it.id == id } }
+        }
+
+        suspend fun tryScript(target: Song): PlaybackResolved? {
+            val order = scriptOrderFor(target)
+            var prevName: String? = null
+            for (id in order) {
+                val name = _sources.value.firstOrNull { it.id == id }?.name ?: id
+                if (prevName != null) appendLog("音源「$prevName」解析失败，自动切换音源「$name」重试")
+                tryScriptOnce(id, target)?.let { return it }
+                prevName = name
             }
-            for (id in candidates) {
-                tryScriptOnce(id)?.let { return it }
-                if (id != BUILTIN_ID && candidates.size > 1) {
-                    appendLog("音源「${_sources.value.firstOrNull { it.id == id }?.name ?: id}」解析失败，改用内置 fish_music 重试")
-                }
+            return null
+        }
+
+        suspend fun tryCrossPlatform(): PlaybackResolved? {
+            if (!_allowMatch.value) return null
+            appendLog("原平台与已启用音源均解析失败，尝试跨平台匹配同曲")
+            // 1) 直连跨平台（QQ / 酷我 / 网易 / 酷狗直连线路）
+            val cross = withContext(Dispatchers.IO) {
+                DirectResolver.crossResolve(song, quality) { appendLog(it) }
+            }
+            if (cross != null) {
+                return PlaybackResolved(
+                    url = cross.url,
+                    via = cross.via,
+                    song = song,
+                    matchedFrom = cross.matchedPlatform,
+                    matchedSong = cross.matchedSong
+                )
+            }
+            // 2) LX 音源脚本跨平台：搜索其他平台的同名歌曲，用支持该平台的脚本取链
+            val query = listOf(
+                song.name,
+                song.singer.substringBefore("、").substringBefore("/").substringBefore("&")
+            ).filter { it.isNotBlank() }.joinToString(" ")
+            if (query.isBlank()) return null
+            val order = listOf("tx", "kw", "wy", "kg").filter { it != song.source }
+            for (p in order) {
+                val api = PlatformApis.get(p) ?: continue
+                val candidates = runCatching { api.search(query, 1, 8).songs }.getOrNull() ?: continue
+                val best = DirectResolver.pickBest(song, candidates) ?: continue
+                val r = tryScript(best) ?: continue
+                appendLog("跨平台匹配成功：${Platform.labelOf(best.source)} · ${best.name} - ${best.singer}")
+                return r.copy(via = "跨平台匹配 · ${r.via}", matchedFrom = best.source, matchedSong = best)
             }
             return null
         }
 
         when (mode) {
             ResolveMode.SCRIPT -> {
-                tryScript()?.let { return it }
-                tryDirect()?.let { return it }
+                tryScript(song)?.let { return it }
+                tryDirect(false)?.let { return it }
+                tryCrossPlatform()?.let { return it }
             }
             ResolveMode.DIRECT -> {
-                tryDirect()?.let { return it }
+                tryDirect(false)?.let { return it }
+                tryCrossPlatform()?.let { return it }
             }
             ResolveMode.AUTO -> {
-                // 直连解析最多等 7 秒，超时或失败就交给内置音源脚本，避免用户干等
-                withTimeoutOrNull(7_000L) { tryDirect() }?.let { return it }
-                tryScript()?.let { return it }
+                // 直连解析最多等 7 秒，超时或失败就交给多音源脚本，避免用户干等
+                withTimeoutOrNull(7_000L) { tryDirect(false) }?.let { return it }
+                tryScript(song)?.let { return it }
+                tryCrossPlatform()?.let { return it }
             }
         }
         val detail = errors.firstOrNull { it.isNotBlank() }
@@ -651,6 +719,7 @@ class MusicRepository(private val context: Context) {
 
     companion object {
         const val BUILTIN_ID = "builtin-fish"
-        const val LEGACY_BUILTIN_ID = "builtin-qingliang"
+        const val QINGLIANG_ID = "builtin-qingliang"
+        const val LEGACY_BUILTIN_ID = "legacy-builtin-qingliang"
     }
 }

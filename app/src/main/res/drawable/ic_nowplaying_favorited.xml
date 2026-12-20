@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SF Symbols: star.fill (Bold, 88% optical fit) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24.0"
+    android:viewportHeight="24.0">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M5.588,21.649C6.109,22.045 6.744,21.924 7.440,21.414L12.006,18.061L16.561,21.414C17.267,21.924 17.901,22.045 18.423,21.649C18.933,21.264 19.034,20.620 18.761,19.818L16.953,14.462L21.558,11.168C22.254,10.669 22.560,10.093 22.354,9.479C22.143,8.866 21.570,8.586 20.713,8.586L15.077,8.586L13.361,3.236C13.093,2.414 12.646,1.955 12.006,1.955C11.360,1.955 10.913,2.414 10.649,3.236L8.935,8.586L3.292,8.586C2.442,8.586 1.863,8.866 1.657,9.474C1.440,10.093 1.753,10.669 2.453,11.168L7.052,14.462L5.246,19.818C4.972,20.620 5.078,21.264 5.588,21.649Z" />
+</vector>
