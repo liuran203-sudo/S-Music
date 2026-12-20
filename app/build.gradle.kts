@@ -16,8 +16,8 @@ android {
         applicationId = "com.smusic.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "3.8-beta"
+        versionCode = 15
+        versionName = "3.9-beta"
         ndk {
             // 手机常用架构 + x86_64（用于模拟器验证）
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

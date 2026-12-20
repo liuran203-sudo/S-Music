@@ -169,39 +169,30 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                         modifier = Modifier.fillMaxSize(),
                         containerColor = if (glass) Color.Transparent else colors.surface,
                         topBar = {
-                            // 液态玻璃开启时改用自绘玻璃顶栏，避免 Miuix 原生顶栏底色/阴影与玻璃叠加冲突
-                            if (glass) {
-                                GlassPageHeader(
-                                    title = title,
-                                    subtitle = subtitle,
-                                    onBack = onBack,
-                                    titleColor = colors.onSurface,
-                                    subtitleColor = colors.onSurfaceVariantSummary
-                                )
-                            } else {
-                                MiuixTopAppBar(
-                                    title = title,
-                                    subtitle = subtitle,
-                                    scrollBehavior = scrollBehavior,
-                                    navigationIcon = {
-                                        if (onBack != null) {
-                                            MiuixIconButton(onClick = onBack) {
-                                                Icon(
-                                                    Icons.AutoMirrored.Rounded.ArrowBack,
-                                                    contentDescription = "返回",
-                                                    tint = colors.onSurface,
-                                                    modifier = Modifier.size(22.dp)
-                                                )
-                                            }
+                            // 按 legado 的 Miuix 实现：使用原生 MiuixTopAppBar，不叠加自绘风格
+                            MiuixTopAppBar(
+                                title = title,
+                                subtitle = subtitle,
+                                scrollBehavior = scrollBehavior,
+                                navigationIcon = {
+                                    if (onBack != null) {
+                                        MiuixIconButton(onClick = onBack) {
+                                            Icon(
+                                                Icons.AutoMirrored.Rounded.ArrowBack,
+                                                contentDescription = "返回",
+                                                tint = colors.onSurface,
+                                                modifier = Modifier.size(22.dp)
+                                            )
                                         }
-                                    },
-                                    actions = {
-                                        Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
                                     }
-                                )
-                            }
+                                },
+                                actions = {
+                                    Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
+                                }
+                            )
                         },
                         bottomBar = {
+                            // 按 legado 的 Miuix 实现：原生 MiuixNavigationBar
                             Column {
                                 if (playerState.currentSong != null) {
                                     Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
@@ -213,26 +204,14 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                                         )
                                     }
                                 }
-                                if (IsCapsuleDock) {
-                                    CapsuleDock(
-                                        selected = tab,
-                                        onSelect = selectTab,
-                                        accent = colors.primary,
-                                        onAccent = colors.onPrimary,
-                                        surfaceColor = colors.surface,
-                                        itemColor = colors.onSurface,
-                                        mutedColor = colors.onSurfaceVariantSummary
-                                    )
-                                } else {
-                                    MiuixNavigationBar(color = if (glass) Color.Transparent else colors.surface) {
-                                        MainTab.entries.forEach { item ->
-                                            MiuixNavigationBarItem(
-                                                selected = item == tab,
-                                                onClick = { selectTab(item) },
-                                                icon = item.icon,
-                                                label = item.label
-                                            )
-                                        }
+                                MiuixNavigationBar(color = colors.surface) {
+                                    MainTab.entries.forEach { item ->
+                                        MiuixNavigationBarItem(
+                                            selected = item == tab,
+                                            onClick = { selectTab(item) },
+                                            icon = item.icon,
+                                            label = item.label
+                                        )
                                     }
                                 }
                             }
@@ -1096,14 +1075,14 @@ private fun MiuixSettings(
         }
         MiuixSection("材质") {
             MiuixSwitchPreference(
-                title = "液态玻璃",
-                summary = "叠加在任意界面之上的玻璃材质：Android 13+ 实时折射与模糊，Android 12 模糊，更低版本纯色降级",
+                title = "悬浮底栏液态玻璃",
+                summary = "悬浮底栏与顶栏的液态玻璃材质：Android 13+ 实时折射、色散与模糊，Android 12 模糊，更低版本半透明降级",
                 checked = liquidGlass,
                 onCheckedChange = { viewModel.setLiquidGlass(it) }
             )
             MiuixSwitchPreference(
-                title = "胶囊模式",
-                summary = "底栏变成悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
+                title = "悬浮底栏",
+                summary = "底栏变为悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
                 checked = capsuleDock,
                 onCheckedChange = { viewModel.setCapsuleDock(it) }
             )

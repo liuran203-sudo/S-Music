@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,8 +58,8 @@ import kotlin.math.abs
 import kotlin.math.round
 
 /**
- * 页面顶栏（Material 界面默认使用；Miuix / COUI 开启液态玻璃时也切换为本顶栏）。
- * 开启液态玻璃时用 olbyine 式多层渐进模糊（gradualBlur）做毛玻璃底，关闭时保持透明简洁。
+ * 悬浮在内容之上的页头：不占布局、不遮挡内容，液态玻璃开启时对下方内容做多层渐进模糊，
+ * 内容从页头后面滚过时仍能透出来（模糊显示而不是盖住）；关闭玻璃时为纯色底避免文字重叠。
  */
 @Composable
 fun GlassPageHeader(
@@ -67,9 +68,10 @@ fun GlassPageHeader(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     titleColor: Color = TextPrimary,
-    subtitleColor: Color = TextSecondary
+    subtitleColor: Color = TextSecondary,
+    onSearch: (() -> Unit)? = null
 ) {
-    val source = LocalGlassBackdrop.current?.source
+    val source = LocalBackdropSource.current ?: LocalGlassBackdrop.current?.source
     val light = IsLightTheme
     Box(
         modifier
@@ -79,19 +81,21 @@ fun GlassPageHeader(
                     Modifier.gradualBlur(
                         source = source,
                         edge = BlurEdge.TOP,
-                        strength = 22.dp,
+                        strength = 24.dp,
                         layers = 5,
-                        tint = if (light) Color.White.copy(alpha = 0.34f) else Color.Black.copy(alpha = 0.34f),
-                        solid = 54.dp
+                        tint = if (light) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.30f),
+                        solid = 52.dp
                     )
-                } else Modifier
+                } else {
+                    Modifier.background(CurrentPalette.ink.copy(alpha = 0.96f))
+                }
             )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
+                .padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
@@ -109,19 +113,18 @@ fun GlassPageHeader(
                         modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(4.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
                     color = titleColor,
-                    fontSize = 30.sp,
+                    fontSize = 29.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.7).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(1.dp))
                 Text(
                     subtitle,
                     color = subtitleColor,
@@ -130,16 +133,32 @@ fun GlassPageHeader(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(Modifier.width(10.dp))
-            LogoMark(34.dp)
+            if (onSearch != null) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onSearch),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.Search,
+                        contentDescription = "搜索",
+                        tint = titleColor,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
+            }
+            LogoMark(32.dp)
         }
     }
 }
 
 /**
- * 悬浮胶囊底栏（胶囊模式开启时使用），按 olbyine LiquidTabBar 的方式实现：
- * 64dp 玻璃胶囊，指示胶囊用弹簧跟随；支持点按、左右拖动（rubberband 回弹）、
- * 松手按速度惯性甩动到最近一项；玻璃开启时为真实折射 + 色散 + 受光高光玻璃。
+ * 悬浮底栏（悬浮底栏开关开启时使用），按 olbyine LiquidTabBar 实现：
+ * 64dp 玻璃胶囊，指示胶囊弹簧跟随；点按、左右拖动（rubberband 回弹）、松手惯性甩动；
+ * 液态玻璃开启时采样下方内容层做折射 + 色散 + 模糊，内容透过底栏显示而不是被盖住。
  */
 @Composable
 fun CapsuleDock(
@@ -157,7 +176,7 @@ fun CapsuleDock(
     val n = tabs.size
     val selectedIndex = tabs.indexOf(selected).coerceAtLeast(0)
     val light = IsLightTheme
-    val source = LocalGlassBackdrop.current?.source
+    val source = LocalBackdropSource.current ?: LocalGlassBackdrop.current?.source
     val useGlass = glass && IsGlassEnabled && source != null
     val scope = rememberCoroutineScope()
 
@@ -193,14 +212,14 @@ fun CapsuleDock(
                     source = source,
                     style = GlassStyle(
                         cornerRadius = 32.dp,
-                        blur = 5.dp,
-                        tint = if (light) Color.White.copy(alpha = 0.34f) else Color.Black.copy(alpha = 0.24f),
-                        saturation = 1.5f,
+                        blur = 9.dp,
+                        tint = if (light) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.16f),
+                        saturation = 1.55f,
                         lens = true,
                         refractionHeight = 24.dp,
                         refractionAmount = 24.dp,
                         dispersion = true,
-                        highlight = Color.White.copy(alpha = if (light) 0.80f else 0.55f),
+                        highlight = Color.White.copy(alpha = if (light) 0.78f else 0.52f),
                         shadow = 14.dp,
                         fallback = surfaceColor,
                         tintFalloff = true
@@ -274,7 +293,6 @@ fun CapsuleDock(
                         }
                     }
             ) {
-                // 选中指示胶囊：弹簧跟随 + 拖动，按压时轻微拉伸
                 Box(
                     modifier = Modifier
                         .width(cellDp)
@@ -290,14 +308,14 @@ fun CapsuleDock(
                         .background(
                             Brush.verticalGradient(
                                 listOf(
-                                    accent.copy(alpha = 0.34f),
-                                    accent.copy(alpha = 0.16f)
+                                    accent.copy(alpha = 0.32f),
+                                    accent.copy(alpha = 0.14f)
                                 )
                             )
                         )
                         .border(
                             1.dp,
-                            if (useGlass) Color.White.copy(alpha = 0.40f) else accent.copy(alpha = 0.30f),
+                            if (useGlass) Color.White.copy(alpha = 0.38f) else accent.copy(alpha = 0.30f),
                             RoundedCornerShape(50)
                         )
                 )

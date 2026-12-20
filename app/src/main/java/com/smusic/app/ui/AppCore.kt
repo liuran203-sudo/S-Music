@@ -71,11 +71,11 @@ import com.smusic.app.data.Quality
 import com.smusic.app.data.Song
 import com.smusic.app.player.PlayerUiState
 
-const val APP_VERSION = "v3.8-beta"
+const val APP_VERSION = "v3.9-beta"
 const val LOCAL_SOURCE = "local"
 
 enum class MainTab(val key: String, val label: String, val subtitle: String, val icon: ImageVector) {
-    DISCOVER("discover", "发现", "搜索全网音乐", Icons.Rounded.Explore),
+    DISCOVER("discover", "推荐", "为你推荐好音乐", Icons.Rounded.Explore),
     LIBRARY("library", "资料库", "收藏、最近与歌单", Icons.Rounded.LibraryMusic),
     LOCAL("local", "本地", "设备里的音乐文件", Icons.Rounded.FolderOpen),
     MINE("mine", "我的", "设置、音源与关于", Icons.Rounded.Person);

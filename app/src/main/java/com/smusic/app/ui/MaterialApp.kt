@@ -656,7 +656,7 @@ private fun MEntryRow(title: String, subtitle: String, onClick: () -> Unit) {
 // ───────────────────────── 设置 ─────────────────────────
 
 @Composable
-private fun MSection(title: String, content: @Composable () -> Unit) {
+internal fun MSection(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Text(title, color = TextMuted, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, bottom = 7.dp))
         Column(Modifier.fillMaxWidth().surfaceCard(RoundedCornerShape(20.dp)).padding(vertical = 4.dp)) { content() }
@@ -664,12 +664,12 @@ private fun MSection(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MDivider() {
+internal fun MDivider() {
     Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(Divider.copy(alpha = 0.65f)))
 }
 
 @Composable
-internal fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit, onOpenAbout: () -> Unit) {
+internal fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit, onOpenAbout: () -> Unit, onOpenAppearance: () -> Unit = {}) {
     val context = LocalContext.current
     val style by viewModel.uiStyle.collectAsStateWithLifecycle()
     val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
@@ -689,6 +689,11 @@ internal fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        item {
+            MSection("外观") {
+                MEntryRow("外观设置", "界面风格、悬浮底栏与悬浮底栏液态玻璃") { onOpenAppearance() }
+            }
+        }
         item {
             MSection("界面风格 · 三套专属界面") {
                 UiStyle.entries.forEachIndexed { index, item ->
@@ -720,10 +725,10 @@ internal fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("液态玻璃", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text("悬浮底栏液态玻璃", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "叠加在任意界面之上的玻璃材质：Android 13+ 实时折射与模糊，Android 12 模糊，更低版本纯色降级",
+                            "悬浮底栏与顶栏的液态玻璃材质：Android 13+ 实时折射、色散与模糊，Android 12 模糊，更低版本半透明降级",
                             color = TextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp
@@ -738,10 +743,10 @@ internal fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("胶囊模式", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text("悬浮底栏", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "底栏变成悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
+                            "底栏变为悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
                             color = TextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp

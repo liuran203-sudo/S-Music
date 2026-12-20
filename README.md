@@ -4,7 +4,21 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
 
 > 仅用于个人学习与音乐欣赏，请尊重版权，支持正版音乐。
 
-当前版本：**v3.8-beta**（versionCode 14）
+当前版本：**v3.9-beta**（versionCode 15）
+
+## v3.9-beta 更新亮点
+
+1. **发现改为「推荐」页 + 独立搜索页（`HomeApp.kt`）**
+   - 标签「发现」改名「推荐」：搜索入口胶囊、每日推荐大卡片（渐变 + 播放全部）、猜你喜欢两列大卡片（收藏 + 最近播放）、热门推荐两列文字大卡片、最近播放横向大卡片、音源状态卡。
+   - 搜索独立成页：页头右侧搜索图标或推荐页搜索胶囊进入，带返回、搜索框、平台胶囊、热门 / 最近搜索与结果列表。
+2. **液态玻璃透出内容而不是盖住（`HomeApp.kt` / `CapsuleDock.kt`）**
+   - 整页（氛围背景 + 列表内容）录制成 `BackdropSource`，顶栏与底栏改为浮层盖在内容之上：顶栏 `gradualBlur` 对下方内容做 5 层渐进模糊，悬浮底栏用 `glass` 采样内容层做模糊 + 折射 + 色散；内容从栏后滚过仍可见。
+   - 顶栏 / 底栏玻璃染色改为更通透（白 0.18 / 黑 0.16），不再整块盖住。
+3. **设置改名与独立「外观」页**
+   - 设置 → 外观 → 外观设置：界面风格、悬浮底栏、悬浮底栏液态玻璃集中在一页。
+   - 「胶囊模式」改名「悬浮底栏」，「液态玻璃」改名「悬浮底栏液态玻璃」（三套界面设置页同步改名）。
+4. **Miuix / COUI 恢复原生组件**
+   - 移除 v3.7 给 Miuix / COUI 叠加的自绘玻璃顶栏与胶囊底栏，恢复原生 `MiuixTopAppBar` / `MiuixNavigationBar` 与 `CouiTopAppBar` / `CouiNavigationBar`（按 legado 的用法，不额外改风格）。
 
 ## v3.8-beta 更新亮点
 
@@ -186,8 +200,8 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
 
 ## 安装包
 
-- 正式签名版（推荐）：`dist/S-Music-v3.8-beta.apk`（已混淆压缩）
-- 调试版（可共存，含崩溃自动导出）：`dist/S-Music-v3.8-beta-debug.apk`（包名带 `.debug` 后缀）
+- 正式签名版（推荐）：`dist/S-Music-v3.9-beta.apk`（已混淆压缩）
+- 调试版（可共存，含崩溃自动导出）：`dist/S-Music-v3.9-beta-debug.apk`（包名带 `.debug` 后缀）
 - 校验值：`dist/SHA256SUMS.txt`
 
 安装：将 APK 传到 Android 手机（Android 8.0 及以上）后点击安装，首次播放时允许通知权限即可获得后台播放与锁屏控制。
@@ -279,16 +293,16 @@ gradlew.bat assembleRelease
 gradlew.bat testDebugUnitTest --tests "com.smusic.app.*"
 ```
 
-## 验证情况（v3.8-beta）
+## 验证情况（v3.9-beta）
 
-- `compileDebugKotlin` / `testDebugUnitTest` / `lintDebug` / `assembleDebug` / `assembleRelease` 全部通过；release APK 已签名并通过 `apksigner` 校验（证书 SHA-256 `6ad29729…531f`），`aapt2` 确认为 `versionCode=14 / versionName=3.8-beta`（debug 为 `3.8-beta-debug`，compileSdk 37，targetSdk 35）。
-- **17 个 JVM 单元测试全部通过**；`lintDebug` 0 error（52 条 warning 均为历史遗留的版本/依赖/未使用导入提示）。
-- 主界面为全新 `HomeApp.kt`（olbyine 风格主壳 + 新发现页），液态玻璃为直接移植自 olbyine `Backdrop.kt` 的新引擎，所有玻璃绘制路径有异常兜底，失败时自动降级为半透明纯色。
-- 构建环境没有可用的 Android 模拟器 / 真机，新主界面、胶囊拖动手势与液态玻璃折射的实际渲染尚未实机验证；如仍有启动异常，请安装 **debug 版**（会自动弹出崩溃日志导出）。
+- `compileDebugKotlin` / `testDebugUnitTest` / `lintDebug` / `assembleDebug` / `assembleRelease` 全部通过；release APK 已签名并通过 `apksigner` 校验（证书 SHA-256 `6ad29729…531f` 未变），`aapt2` 确认为 `versionCode=15 / versionName=3.9-beta`（debug 为 `3.9-beta-debug`）。
+- **17 个 JVM 单元测试全部通过**；`lintDebug` 0 error（52 条 warning 为历史遗留提示）。
+- 构建环境没有可用的模拟器 / 真机，新推荐页大卡片、搜索页、顶栏 / 底栏透出内容模糊与悬浮底栏拖动的实际渲染尚未实机验证；建议先装 debug 版。
 
 ## 版本历史
 
-- **v3.8-beta**（当前）：放弃 v3.7 主界面与自研玻璃绘制 —— 液态玻璃引擎直接移植 olbyine `Backdrop.kt`（BackdropSource 采样 + 饱和度矩阵 + RenderEffect 模糊降采样 + AGSL 透镜弯折/7 次光谱色散/定向高光 + 多层渐进模糊 + 效果缓存 + 异常兜底）；新增 `HomeApp.kt` 完全重写主壳与发现页（大标题页头、玻璃胶囊搜索、平台胶囊、三张玻璃卡片空态、歌曲列表、玻璃迷你播放条 + 进度条、悬浮胶囊底栏）；胶囊底栏按 olbyine `LiquidTabBar` 重写（rubberband 拖动 / 惯性甩动 / 按压拉伸）；Miuix / COUI 玻璃模式共用新顶栏与胶囊底栏。
+- **v3.9-beta**（当前）：发现改「推荐」页（每日推荐大卡片、猜你喜欢 / 热门推荐两列大卡片、最近播放横向大卡片）+ 独立搜索页；整页内容录制成 BackdropSource，顶栏 gradualBlur 与悬浮底栏 glass 采样内容层，玻璃透出内容而非盖住；设置新增「外观」页并改名「悬浮底栏」「悬浮底栏液态玻璃」；Miuix / COUI 恢复原生顶栏与导航栏。
+- **v3.8-beta**：放弃 v3.7 主界面与自研玻璃绘制 —— 液态玻璃引擎直接移植 olbyine `Backdrop.kt`（BackdropSource 采样 + 饱和度矩阵 + RenderEffect 模糊降采样 + AGSL 透镜弯折/7 次光谱色散/定向高光 + 多层渐进模糊 + 效果缓存 + 异常兜底）；新增 `HomeApp.kt` 完全重写主壳与发现页（大标题页头、玻璃胶囊搜索、平台胶囊、三张玻璃卡片空态、歌曲列表、玻璃迷你播放条 + 进度条、悬浮胶囊底栏）；胶囊底栏按 olbyine `LiquidTabBar` 重写（rubberband 拖动 / 惯性甩动 / 按压拉伸）；Miuix / COUI 玻璃模式共用新顶栏与胶囊底栏。
 - **v3.7-beta**：新增胶囊模式（三套界面共用悬浮胶囊底栏：弹簧指示器、点按 / 左右拖动 / 惯性甩动 / 按压回弹，可在设置 → 材质开关）；液态玻璃引擎重写（模糊后饱和度矩阵 + AGSL 三通道色散 / 折射 28dp / 1.05 + 重力感应定向受光 + 顶栏 / 底栏渐进模糊 `glassBarBlur`）；解决 Miuix / COUI 与玻璃打架（玻璃开启时自绘玻璃顶栏 + 玻璃胶囊 / 透明导航 + 玻璃卡片）；Material 主界面重构（大标题页头、胶囊搜索框、渐变搜索按钮、横向平台胶囊、热门 / 最近 / 音源卡片、带进度条的玻璃迷你播放条）；歌词加大加粗（31sp Black / 26sp ExtraBold / 译文 16.5sp Bold + 柔光阴影）。
 - **v3.6-beta**：恢复并加强液态玻璃（采样源只取氛围背景层、AGSL 折射 26dp/0.85 + 色散 + vibrancy + 虹彩染色/内圈虹彩描边 + 镜面高光，播放页与 Miuix/COUI 卡片接入玻璃）；恢复 Apple Music 歌词粗体与递进高斯模糊；新增 Material / Miuix / COUI 三套独立「关于」页（Logo、版本、项目主页、检查更新、开源许可、第三方组件、免责声明、隐私、诊断日志）。
 - **v3.5-beta**：UI 体系彻底重置 —— 三套彼此独立的专属界面（`MaterialApp` / `MiuixApp` / `CouiApp`，Miuix 与 COUI 整套界面分别由各自官方组件库搭建）；液态玻璃重置为中性玻璃材质开关（去掉彩色染色与外发光、深浅自适应、三档降级）；播放页按 Apple Music 重做（模糊封面背景、大圆角封面、细进度条、白色圆形播放键、玻璃工具胶囊、粗体递进模糊歌词、音质与待播队列弹层）。

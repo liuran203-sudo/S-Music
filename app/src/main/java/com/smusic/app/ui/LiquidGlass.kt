@@ -706,6 +706,9 @@ class GlassBackdropState {
 
 val LocalGlassBackdrop = compositionLocalOf<GlassBackdropState?> { null }
 
+/** 页面内容采样源：顶栏 / 底栏模糊采样整页内容（背景 + 列表），让栏透出下面的内容而不是盖住。 */
+val LocalBackdropSource = compositionLocalOf<BackdropSource?> { null }
+
 @Composable
 fun rememberGlassBackdropState(blurRadius: Dp = 22.dp, saturation: Float = 1.5f): GlassBackdropState {
     val layer = rememberGraphicsLayer()
