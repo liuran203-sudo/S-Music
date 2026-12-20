@@ -10,8 +10,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -23,7 +25,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.materialkolor.PaletteStyle
-import com.materialkolor.material3.rememberDynamicColorScheme
+import com.materialkolor.material3.dynamicColorScheme
+import com.smusic.app.AppLog
 import com.smusic.app.data.UiStyle
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as CouiColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -272,8 +275,9 @@ private fun couiPalette(dark: Boolean): AppPalette = if (dark) AppPalette(
 
 val UiStyle.palette: AppPalette
     get() = when (this) {
-        UiStyle.MATERIAL -> ThemeState.materialScheme?.let { paletteFromScheme(it) }
-            ?: materialBaseline(ThemeState.materialDark)
+        UiStyle.MATERIAL -> ThemeState.materialScheme?.let { scheme ->
+            runCatching { paletteFromScheme(scheme) }.getOrNull()
+        } ?: materialBaseline(ThemeState.materialDark)
         UiStyle.MIUIX -> miuixPalette(ThemeState.systemDark)
         UiStyle.COUI -> couiPalette(ThemeState.systemDark)
     }
@@ -445,8 +449,24 @@ fun SMusicTheme(
     val dark = isSystemInDarkTheme()
     val resources = LocalResources.current
     val glass = liquidGlass
+    // 同步全局主题状态：必须在 content 组合之前写入。
+    // 否则切换风格时会出现“主题已切到新引擎、子界面仍按旧 ThemeState 组合”的错配帧
+    // （例如 Material 主题下 MiuixApp 仍用 Miuix backdrop，或反之），是 v3.10 切换闪退的根源。
+    if (ThemeState.style != style || ThemeState.liquidGlass != glass ||
+        ThemeState.capsuleDock != capsuleDock || ThemeState.systemDark != dark
+    ) {
+        val previousStyle = ThemeState.style
+        ThemeState.style = style
+        ThemeState.liquidGlass = glass
+        ThemeState.capsuleDock = capsuleDock
+        ThemeState.systemDark = dark
+        ThemeState.materialDark = dark
+        if (previousStyle != style) {
+            AppLog.log("theme", "切换界面风格 $previousStyle -> $style (dark=$dark glass=$glass capsule=$capsuleDock)")
+        }
+    }
     // Material 3 动态取色：Android 12+ 取系统壁纸主色作为种子，交给 MaterialKolor 生成完整 Monet 调色板；
-    // 低版本或取色失败时退回品牌蓝种子。始终生效，不会因为开启液态玻璃而丢失动态取色。
+    // 只在 Material 风格下计算，低版本 / 取色失败时回退品牌蓝基线配色（runCatching 兜底，避免闪退）。
     val seedColor = remember(dark, resources) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             runCatching { Color(resources.getColor(android.R.color.system_accent1_500, null)) }
@@ -455,21 +475,27 @@ fun SMusicTheme(
             Color(0xFF0A84FF)
         }
     }
-    val materialScheme: ColorScheme = rememberDynamicColorScheme(
-        seedColor = seedColor,
-        isDark = dark,
-        isAmoled = false,
-        style = PaletteStyle.TonalSpot
-    )
+    val materialScheme: ColorScheme? = remember(seedColor, dark, style) {
+        if (style == UiStyle.MATERIAL) {
+            runCatching {
+                dynamicColorScheme(
+                    seedColor = seedColor,
+                    isDark = dark,
+                    isAmoled = false,
+                    style = PaletteStyle.TonalSpot
+                )
+            }.onFailure {
+                AppLog.log("theme", "Material 动态取色失败，回退基线配色: ${it.stackTraceToString()}")
+            }.getOrNull()
+        } else null
+    }
     SideEffect {
-        ThemeState.systemDark = dark
-        ThemeState.liquidGlass = glass
-        ThemeState.capsuleDock = capsuleDock
         ThemeState.materialScheme = materialScheme
-        ThemeState.materialDark = dark
     }
     val p = when (style) {
-        UiStyle.MATERIAL -> paletteFromScheme(materialScheme)
+        UiStyle.MATERIAL -> materialScheme?.let { scheme ->
+            runCatching { paletteFromScheme(scheme) }.getOrNull()
+        } ?: materialBaseline(dark)
         else -> style.palette
     }
     val miuixController = remember(dark) {
@@ -484,14 +510,22 @@ fun SMusicTheme(
             keyColor = Color(0xFF0080FF)
         )
     }
+    // 与 legado 一样用 movableContentOf 保持内容身份：切换 MiuixTheme / COUITheme / Material 包装时
+    // 不销毁重建整棵界面树，避免切换风格时状态丢失与重组异常。
+    val currentContent by rememberUpdatedState(content)
+    val themedContent = remember { movableContentOf { currentContent() } }
     MaterialTheme(
-        colorScheme = if (style == UiStyle.MATERIAL) materialScheme else colorSchemeFor(p),
+        colorScheme = if (style == UiStyle.MATERIAL && materialScheme != null) {
+            materialScheme
+        } else {
+            colorSchemeFor(p)
+        },
         typography = appTypography(style)
     ) {
         when (style) {
-            UiStyle.MIUIX -> MiuixTheme(controller = miuixController, content = content)
-            UiStyle.COUI -> COUITheme(controller = couiController, content = content)
-            else -> content()
+            UiStyle.MIUIX -> MiuixTheme(controller = miuixController, content = themedContent)
+            UiStyle.COUI -> COUITheme(controller = couiController, content = themedContent)
+            else -> themedContent()
         }
     }
 }

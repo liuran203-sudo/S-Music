@@ -1,9 +1,12 @@
 package com.smusic.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,6 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -49,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -121,6 +127,7 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
     val selectTab: (MainTab) -> Unit = { item ->
         if (item != MainTab.LIBRARY) openedPlaylistId = null
         if (item == MainTab.MINE) minePage = "home"
+        AppLog.log("ui", "COUI 切换标签 -> ${item.key}")
         tabKey = item.key
     }
     val openSources: () -> Unit = {
@@ -139,13 +146,6 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
         tab == MainTab.MINE && minePage == "sources" -> "音源"
         tab == MainTab.MINE && minePage == "about" -> "关于"
         else -> tab.label
-    }
-    val subtitle = when {
-        openedPlaylist != null -> "歌单 · ${openedPlaylist.songs.size} 首"
-        tab == MainTab.MINE && minePage == "settings" -> "界面、材质、解析与诊断"
-        tab == MainTab.MINE && minePage == "sources" -> "落雪 LX 音源管理"
-        tab == MainTab.MINE && minePage == "about" -> "版本、开源许可与诊断"
-        else -> tab.subtitle
     }
     val onBack: (() -> Unit)? = when {
         openedPlaylistId != null -> { { openedPlaylistId = null } }
@@ -176,11 +176,9 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                 ) {
                     CouiTopAppBar(
                         title = title,
-                        subtitle = subtitle,
                         scrollBehavior = scrollBehavior,
                         color = if (backdrop != null) Color.Transparent else colors.backgroundWithCard,
                         titleColor = colors.labelPrimary,
-                        subtitleColor = colors.labelSecondaryVariant,
                         navigationIcon = {
                             if (onBack != null) {
                                 CouiIconButton(onClick = onBack) {
@@ -236,11 +234,13 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
             Box(Modifier.fillMaxSize()) {
                 // 页面内容录制成 COUI 玻璃采样源（背景色即 COUI 原生 backgroundWithCard）
                 Box(Modifier.fillMaxSize().glassBackdropSource(backdrop)) {
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .padding(padding)
-                        ) {
+                    CompositionLocalProvider(
+                        LocalPageBarInsets provides PaddingValues(
+                            top = padding.calculateTopPadding(),
+                            bottom = padding.calculateBottomPadding()
+                        )
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
                             when (tab) {
                                 MainTab.DISCOVER -> CouiDiscover(
                                     viewModel = viewModel,
@@ -310,6 +310,7 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                                 }
                             }
                         }
+                    }
                 }
                 // COUI 底部弹层：歌曲菜单（位于采样源之外，避免玻璃采样自引用）
                 if (menuSong != null) {
@@ -587,161 +588,345 @@ private fun CouiDiscover(
     val error by viewModel.searchError.collectAsStateWithLifecycle()
     val total by viewModel.searchTotal.collectAsStateWithLifecycle()
     val hasMore by viewModel.searchHasMore.collectAsStateWithLifecycle()
-    val history by viewModel.searchHistory.collectAsStateWithLifecycle()
+    val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
     val engineState by viewModel.engineState.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
     val platforms = remember { listOf("all" to "综合") + Platform.searchable.map { it.key to it.label } }
+    val recommend = remember(favorites, history) { (favorites + history).distinctBy { it.id } }
+    val showingResults = results.isNotEmpty() || loading || error != null
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CouiTextField(
-                value = query,
-                onValueChange = { viewModel.onSearchQueryChange(it.take(60)) },
-                modifier = Modifier.weight(1f),
-                backgroundMode = TextFieldMode.Rectangle,
-                label = "搜索歌曲、歌手、专辑",
-                leadingIcon = {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.labelTertiary, modifier = Modifier.size(19.dp))
-                },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        CouiIconButton(onClick = { viewModel.clearSearch() }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "清空", tint = colors.labelTertiary, modifier = Modifier.size(17.dp))
+    LazyColumn(
+        modifier = listModifier.fillMaxSize().overScrollVertical(),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                CouiTextField(
+                    value = query,
+                    onValueChange = { viewModel.onSearchQueryChange(it.take(60)) },
+                    modifier = Modifier.weight(1f),
+                    backgroundMode = TextFieldMode.Rectangle,
+                    label = "搜索歌曲、歌手、专辑",
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.labelTertiary, modifier = Modifier.size(19.dp))
+                    },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            CouiIconButton(onClick = { viewModel.clearSearch() }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "清空", tint = colors.labelTertiary, modifier = Modifier.size(17.dp))
+                            }
                         }
                     }
-                }
-            )
-            Spacer(Modifier.width(10.dp))
-            CouiPrimaryButton(text = "搜索") { viewModel.submitSearch() }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            platforms.forEach { (key, label) ->
-                val selected = platform == key
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(if (selected) colors.primary else colors.card)
-                        .clickable { viewModel.selectPlatform(key) }
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        label,
-                        color = if (selected) colors.onPrimary else colors.labelSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                    )
-                }
+                )
+                Spacer(Modifier.width(10.dp))
+                CouiPrimaryButton(text = "搜索") { viewModel.submitSearch() }
             }
         }
 
-        if (results.isEmpty() && !loading) {
-            LazyColumn(
-                modifier = listModifier.fillMaxSize().overScrollVertical(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                if (error != null) {
-                    item {
-                        CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
-                            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                                Text("搜索失败", color = colors.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.height(4.dp))
-                                Text(error ?: "", color = colors.labelSecondary, fontSize = 13.sp, lineHeight = 19.sp)
-                            }
-                        }
+        if (showingResults) {
+            item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    platforms.forEach { (key, label) ->
+                        val selected = platform == key
+                        CouiTag(
+                            text = label,
+                            bg = if (selected) colors.primary else colors.card,
+                            fg = if (selected) colors.onPrimary else colors.labelPrimary
+                        ) { viewModel.selectPlatform(key) }
                     }
                 }
-                if (history.isNotEmpty()) {
-                    item {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("最近搜索", color = colors.labelPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                Text(
-                                    "清空",
-                                    color = colors.primary,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewModel.clearSearchHistory() }.padding(horizontal = 6.dp, vertical = 3.dp)
-                                )
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                history.forEach { word -> CouiTag(word, colors.card, colors.labelPrimary) { viewModel.submitSearch(word, platform) } }
-                            }
-                        }
-                    }
-                }
+            }
+            if (error != null) {
                 item {
-                    Column {
-                        Text("热门搜索", color = colors.labelPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(10.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            searchHotWords.forEach { word -> CouiTag(word, colors.card, colors.labelPrimary) { viewModel.submitSearch(word, platform) } }
+                    CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("搜索失败", color = colors.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(4.dp))
+                            Text(error ?: "", color = colors.labelSecondary, fontSize = 13.sp, lineHeight = 19.sp)
                         }
                     }
                 }
+            }
+            if (results.isNotEmpty()) {
                 item {
-                    val status = when (val s = engineState) {
-                        is EngineState.Ready -> "已启用：${s.name}"
-                        is EngineState.Loading -> "正在启用：${s.name}"
-                        is EngineState.Error -> "启用失败：${s.message}"
-                        else -> "尚未启用音源"
+                    Text(
+                        "找到 ${if (total > results.size) "$total " else ""}首歌曲",
+                        color = colors.labelTertiary,
+                        fontSize = 12.5.sp
+                    )
+                }
+            }
+            itemsIndexed(results, key = { _, s -> s.id }) { index, song ->
+                CouiSongRow(
+                    song = song,
+                    index = index + 1,
+                    isCurrent = playerState.currentSong?.id == song.id,
+                    onClick = { onPlay(results, index) },
+                    onMore = { onSongMore(song) }
+                )
+            }
+            if (loading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        Text("搜索中…", color = colors.labelSecondary, fontSize = 13.sp)
                     }
-                    CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, onClick = onOpenSources) {
-                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("音源状态", color = colors.labelPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.height(3.dp))
-                                Text(status, color = colors.labelSecondary, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                            Text("管理", color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        }
+                }
+            }
+            if (hasMore && !loading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                        CouiTextButton(text = "加载更多", onClick = { viewModel.loadMore() })
                     }
                 }
             }
         } else {
-            LazyColumn(
-                modifier = listModifier.fillMaxSize().overScrollVertical(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp)
-            ) {
-                if (results.isNotEmpty()) {
-                    item {
-                        Text(
-                            "找到 ${if (total > results.size) "$total " else ""}首歌曲",
-                            color = colors.labelTertiary,
-                            fontSize = 12.5.sp,
-                            modifier = Modifier.padding(start = 16.dp, bottom = 2.dp)
-                        )
-                    }
-                }
-                itemsIndexed(results, key = { _, s -> s.id }) { index, song ->
-                    CouiSongRow(
-                        song = song,
-                        index = index + 1,
-                        isCurrent = playerState.currentSong?.id == song.id,
-                        onClick = { onPlay(results, index) },
-                        onMore = { onSongMore(song) }
-                    )
-                }
-                if (loading) {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                            Text("搜索中…", color = colors.labelSecondary, fontSize = 13.sp)
+            if (searchHistory.isNotEmpty()) {
+                item {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("最近搜索", color = colors.labelPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(
+                                "清空",
+                                color = colors.primary,
+                                fontSize = 13.sp,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewModel.clearSearchHistory() }.padding(horizontal = 6.dp, vertical = 3.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            searchHistory.forEach { word -> CouiTag(word, colors.card, colors.labelPrimary) { viewModel.submitSearch(word, platform) } }
                         }
                     }
                 }
-                if (hasMore && !loading) {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                            CouiTextButton(text = "加载更多", onClick = { viewModel.loadMore() })
+            }
+
+            // 每日推荐大卡片
+            item {
+                CouiGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 24.dp,
+                    insideMargin = PaddingValues(0.dp),
+                    onClick = {
+                        if (recommend.isNotEmpty()) onPlay(recommend, 0) else viewModel.toast("收藏或播放几首歌，这里就会出现你的专属推荐")
+                    }
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(176.dp)
+                            .background(Brush.linearGradient(listOf(colors.primary, colors.primary.copy(alpha = 0.72f))))
+                    ) {
+                        Canvas(Modifier.matchParentSize()) {
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.16f),
+                                radius = size.minDimension * 0.62f,
+                                center = Offset(size.width * 0.86f, size.height * 0.08f)
+                            )
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.10f),
+                                radius = size.minDimension * 0.42f,
+                                center = Offset(size.width * 0.12f, size.height * 0.95f)
+                            )
+                        }
+                        Column(Modifier.fillMaxSize().padding(20.dp)) {
+                            Text("每日推荐", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                if (recommend.isNotEmpty()) "根据你的收藏与最近播放生成" else "收藏或播放几首歌，这里就会出现你的专属推荐",
+                                color = Color.White.copy(alpha = 0.88f),
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Color.White)
+                                        .padding(horizontal = 18.dp, vertical = 9.dp)
+                                ) {
+                                    Text(
+                                        if (recommend.isNotEmpty()) "播放全部" else "去搜索",
+                                        color = colors.primary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                if (recommend.isNotEmpty()) {
+                                    Spacer(Modifier.width(12.dp))
+                                    Text("共 ${recommend.size} 首", color = Color.White.copy(alpha = 0.85f), fontSize = 12.5.sp)
+                                }
+                            }
                         }
                     }
+                }
+            }
+
+            // 猜你喜欢：两列大卡片
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("猜你喜欢", color = colors.labelPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        if (recommend.isNotEmpty()) {
+                            Text("${recommend.size} 首", color = colors.labelSecondary, fontSize = 12.5.sp)
+                        }
+                    }
+                    if (recommend.isEmpty()) {
+                        CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("还没有喜欢的歌，搜索并收藏几首吧", color = colors.labelSecondary, fontSize = 13.5.sp)
+                            }
+                        }
+                    } else {
+                        recommend.take(6).chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                pair.forEach { song ->
+                                    CouiSongCard(
+                                        song = song,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            val index = recommend.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
+                                            onPlay(recommend, index)
+                                        },
+                                        onMore = { onSongMore(song) }
+                                    )
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 热门推荐：两列文字大卡片
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("热门推荐", color = colors.labelPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    searchHotWords.take(6).chunked(2).forEachIndexed { rowIndex, pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            pair.forEachIndexed { colIndex, word ->
+                                CouiGlassCard(
+                                    modifier = Modifier.weight(1f),
+                                    cornerRadius = 24.dp,
+                                    onClick = { viewModel.submitSearch(word, platform) }
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                        Text("#%02d".format(rowIndex * 2 + colIndex + 1), color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(word, color = colors.labelPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+
+            // 最近播放：横向大卡片
+            if (history.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("最近播放", color = colors.labelPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            history.take(8).forEachIndexed { index, song ->
+                                CouiSongCard(
+                                    song = song,
+                                    modifier = Modifier.width(142.dp),
+                                    onClick = { onPlay(history, index) },
+                                    onMore = { onSongMore(song) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 音源状态
+            item {
+                val status = when (val s = engineState) {
+                    is EngineState.Ready -> "已启用：${s.name}"
+                    is EngineState.Loading -> "正在启用：${s.name}"
+                    is EngineState.Error -> "启用失败：${s.message}"
+                    else -> "尚未启用音源"
+                }
+                CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, onClick = onOpenSources) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(colors.primary.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Link, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("音源状态", color = colors.labelPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(3.dp))
+                            Text(status, color = colors.labelSecondary, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text("管理", color = colors.primary, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CouiSongCard(
+    song: Song,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onMore: () -> Unit
+) {
+    val colors = COUITheme.colorScheme
+    CouiGlassCard(
+        modifier = modifier,
+        cornerRadius = 24.dp,
+        insideMargin = PaddingValues(0.dp),
+        onClick = onClick
+    ) {
+        Column(Modifier.fillMaxWidth().padding(8.dp)) {
+            CoverArt(song = song, modifier = Modifier.fillMaxWidth().aspectRatio(1f), shape = RoundedCornerShape(16.dp))
+            Spacer(Modifier.height(7.dp))
+            Text(
+                song.name,
+                color = colors.labelPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    song.singer,
+                    color = colors.labelSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier.size(24.dp).clip(CircleShape).clickable(onClick = onMore),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "更多", tint = colors.labelSecondary, modifier = Modifier.size(17.dp))
                 }
             }
         }
@@ -785,7 +970,7 @@ private fun CouiLibrary(
 
     Column(Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = pageBarTopInset()).padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             labels.forEachIndexed { index, label ->
@@ -814,7 +999,7 @@ private fun CouiLibrary(
                     CouiPrimaryButton("去发现音乐", onClick = onOpenSearch)
                 }
             } else {
-                LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = PaddingValues(bottom = 28.dp)) {
+                LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = rememberPageContentPadding(bottom = 28.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             CouiPrimaryButton("播放全部") { onPlay(favorites, 0) }
@@ -837,7 +1022,7 @@ private fun CouiLibrary(
                     CouiPrimaryButton("去发现音乐", onClick = onOpenSearch)
                 }
             } else {
-                LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = PaddingValues(bottom = 28.dp)) {
+                LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = rememberPageContentPadding(bottom = 28.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             CouiPrimaryButton("播放全部") { onPlay(history, 0) }
@@ -857,7 +1042,7 @@ private fun CouiLibrary(
                 }
             }
 
-            else -> LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
+            else -> LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = rememberPageContentPadding(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("我的歌单", color = colors.labelPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -948,7 +1133,7 @@ private fun CouiPlaylistDetail(
         }
         return
     }
-    LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = PaddingValues(bottom = 28.dp)) {
+    LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = rememberPageContentPadding(bottom = 28.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 CouiPrimaryButton("播放全部") { onPlay(playlist.songs, 0) }
@@ -991,7 +1176,7 @@ private fun CouiLocal(
     val songs = local.filtered
     Column(Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = pageBarTopInset()).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CouiTextField(
@@ -1024,7 +1209,7 @@ private fun CouiLocal(
         if (songs.isEmpty() && !local.loading) {
             CouiEmpty("没有找到本地音乐", "请确认设备中存有音频文件，或点击右上角重新扫描")
         } else {
-            LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = PaddingValues(bottom = 28.dp)) {
+            LazyColumn(modifier = listModifier.fillMaxSize().overScrollVertical(), contentPadding = rememberPageContentPadding(bottom = 28.dp)) {
                 itemsIndexed(songs, key = { _, s -> s.id }) { index, song ->
                     CouiSongRow(
                         song = song,
@@ -1062,7 +1247,7 @@ private fun CouiMine(
     }
     LazyColumn(
         modifier = listModifier.fillMaxSize().overScrollVertical(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -1137,7 +1322,7 @@ private fun CouiSettings(
 
     LazyColumn(
         modifier = listModifier.fillMaxSize().overScrollVertical(),
-        contentPadding = PaddingValues(bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         item {
@@ -1318,8 +1503,7 @@ private fun CouiSettings(
                                 Spacer(Modifier.height(8.dp))
                                 Row {
                                     CouiTextButton(text = "导出运行日志", onClick = {
-                                        val f = diagDir?.let { File(it, "app.log") }
-                                        if (f != null && f.exists()) CrashLogger.shareReport(context, f, "导出运行日志") else viewModel.toast("暂无运行日志文件")
+                                        if (!AppLog.share(context, "导出运行日志")) viewModel.toast("暂无运行日志文件")
                                     })
                                     CouiTextButton(text = "刷新", onClick = { diag.refresh++ })
                                 }
@@ -1370,7 +1554,7 @@ private fun CouiSources(viewModel: AppViewModel, listModifier: Modifier) {
 
     LazyColumn(
         modifier = listModifier.fillMaxSize().overScrollVertical(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

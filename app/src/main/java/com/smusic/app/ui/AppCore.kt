@@ -71,7 +71,7 @@ import com.smusic.app.data.Quality
 import com.smusic.app.data.Song
 import com.smusic.app.player.PlayerUiState
 
-const val APP_VERSION = "v3.10-beta"
+const val APP_VERSION = "v3.11-beta"
 const val LOCAL_SOURCE = "local"
 
 enum class MainTab(val key: String, val label: String, val subtitle: String, val icon: ImageVector) {

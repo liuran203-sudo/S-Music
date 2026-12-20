@@ -4,7 +4,30 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
 
 > 仅用于个人学习与音乐欣赏，请尊重版权，支持正版音乐。
 
-当前版本：**v3.10-beta**（versionCode 16）
+当前版本：**v3.11-beta**（versionCode 17）
+
+## v3.11-beta 更新亮点
+
+这一版逐条对照 legado-with-MD3 源码修复 v3.10 反馈的问题，并给 debug 版加上完整的运行日志：
+
+1. **顶栏改回 legado 同款紧凑单行小顶栏**
+   - 参考 `GlassTopAppBar.kt` / `AppCouiTopBar.kt`：Miuix、COUI 顶栏不再传 `subtitle`（之前传 subtitle 触发大标题，顶栏过高）；Material `GlassPageHeader` 改为 56dp 单行（22sp 标题），`HomeApp` 列表顶部避让由 76dp 降为 56dp + 8dp。
+   - Miuix 顶栏改用 `MiuixBlurredTopBar`（`progressiveTextureBlur(24f, ProgressiveBlur.Top, curve 2.2)` + `BlendColorEntry(tint α 0.62)`，滚动 48dp 淡出），并把 `MiuixTopAppBar` 的 `color` 设为 `Color.Transparent`，不再用不透明底色盖住模糊层；COUI 顶栏同样透明并垫 `couiProgressiveBlur(Top)`。
+2. **上下栏模糊真正采到内容**
+   - 参考 `AppScaffold.kt`：内容不再被 Scaffold 的 padding 顶到栏下。新增 `LocalPageBarInsets` / `rememberPageContentPadding` / `pageBarTopInset`，三套界面的列表统一用 `contentPadding` 让位，滚动时内容从透明顶栏 / 悬浮底栏后面经过；Material 的 `MaterialLibrary` / `MaterialLocal` / `MaterialMine` / `MaterialSettings` / `MaterialSources` 也去掉了外层 `padding(top, bottom)`，改为列表内 `rememberPageContentPadding`。
+3. **修复底栏按钮失灵（尤其是“推荐”点不进去）**
+   - 根因：旧 `CapsuleDock` 用整栏手势判定点击，且闭包捕获了初始 `selectedIndex = 0`，从别的页点回“推荐”时被判定为已选中而跳过。
+   - 参考 `FloatingBottomBar.kt`：每个 tab 独立 `clickable(role = Role.Tab, indication = null)`，回调与选中态改用 `rememberUpdatedState`；整栏 `pointerInput` 只在移动超过 `touchSlop` 后才接管拖拽，不消费点击。
+4. **修复 Material 风格切换闪退 / 进不去**
+   - 参考 `AppTheme.kt`：`SMusicTheme` 在组合期同步 `ThemeState`（之前只在 `SideEffect` 写，切换瞬间会出现主题与界面错配帧）；Material 动态取色改用非 composable 的 `dynamicColorScheme` 并在 `remember` 里 `runCatching` 兜底，失败回退基线配色；内容用 `movableContentOf` + `rememberUpdatedState` 保持身份，与 legado 一致。
+5. **悬浮底栏液态玻璃与指示滑块重写**
+   - 容器：Material `vibrancy + blur(12dp) + lens(10dp) + Highlight.Default + Shadow`，按压缩放（`layerBlock` 内缩放）；COUI `colorControls(1.25) + blur + Highlight`；Miuix 悬浮底栏直接使用 Miuix 原生 `GlassNavigationBar`（与 legado HyperOS 4 路径一致）。
+   - 滑块：参考 legado `FloatingBottomBar` 的指示器 —— Material 用 `rememberCombinedBackdrop(页面采样源, 隐藏图标副本采样源)` 做 `lens(10dp*p, 14dp*p, true)` 折射 + 高光 / 阴影 / 内阴影，`onDrawSurface` 画指示色 ×(1-p) + 3% 黑，带速度形变；COUI 用玻璃胶囊 + 高光；关闭玻璃时退化为半透明指示色。
+6. **COUI / MIUIX 推荐页改为卡片式**
+   - `MiuixDiscover`、`CouiDiscover` 重做为完整推荐流：搜索栏、最近搜索、每日推荐渐变大卡片（播放全部）、猜你喜欢两列大卡片（`MiuixSongCard` / `CouiSongCard`）、热门推荐两列文字卡片、最近播放横向大卡片、音源状态卡片；搜索结果仍在同一页内切换显示（平台筛选、结果列表、加载更多）。
+7. **Debug 运行日志**
+   - `AppLog` 增强：每次启动写入会话分隔线、debug 版带线程名、内存 800 行 / 文件 512KB 上限、`file()/clear()/share()`；导出走 FileProvider 分享完整 `app.log` 并同步复制到外部私有目录。
+   - 新增日志点：应用 / Activity 启动、主题切换（`setUiStyle` / `setLiquidGlass` / `setCapsuleDock`）、Material 动态取色失败回退、三套界面切页、玻璃采样源就绪（引擎与底色）、解析与播放链路等；设置页「诊断日志 → 运行日志」可展开最近 120 行并导出。
 
 ## v3.10-beta 更新亮点
 
@@ -222,8 +245,8 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
 
 ## 安装包
 
-- 正式签名版（推荐）：`dist/S-Music-v3.10-beta.apk`（已混淆压缩）
-- 调试版（可共存，含崩溃自动导出）：`dist/S-Music-v3.10-beta-debug.apk`（包名带 `.debug` 后缀）
+- 正式签名版（推荐）：`dist/S-Music-v3.11-beta.apk`（已混淆压缩）
+- 调试版（可共存，含崩溃自动导出）：`dist/S-Music-v3.11-beta-debug.apk`（包名带 `.debug` 后缀）
 - 校验值：`dist/SHA256SUMS.txt`
 
 安装：将 APK 传到 Android 手机（Android 8.0 及以上）后点击安装，首次播放时允许通知权限即可获得后台播放与锁屏控制。
@@ -315,15 +338,16 @@ gradlew.bat assembleRelease
 gradlew.bat testDebugUnitTest --tests "com.smusic.app.*"
 ```
 
-## 验证情况（v3.10-beta）
+## 验证情况（v3.11-beta）
 
-- `compileDebugKotlin` / `testDebugUnitTest` / `lintDebug` / `assembleDebug` / `assembleRelease` 全部通过；release APK 已签名并通过 `apksigner` 校验（证书 SHA-256 `6ad29729…531f` 未变），`aapt2` 确认为 `versionCode=16 / versionName=3.10-beta`（debug 为 `3.10-beta-debug`）。
+- `compileDebugKotlin` / `testDebugUnitTest` / `lintDebug` / `assembleDebug` / `assembleRelease` 全部通过；release APK 已签名并通过 `apksigner` 校验（证书 SHA-256 `6ad29729…531f` 未变），`aapt2` 确认为 `versionCode=17 / versionName=3.11-beta`（debug 为 `3.11-beta-debug`）。
 - **17 个 JVM 单元测试全部通过**；`lintDebug` 0 error（58 条 warning 为历史遗留提示）。
 - 构建环境没有可用的模拟器 / 真机，新版基于 AndroidLiquidGlass / Miuix blur / COUI blur 的悬浮底栏与顶栏玻璃、MaterialKolor 动态取色的实际渲染尚未实机验证；建议先装 debug 版。
 
 ## 版本历史
 
-- **v3.10-beta**（当前）：完全重写液态玻璃与悬浮底栏 —— 引入 AndroidLiquidGlass（kyant backdrop）/ Shapes（ContinuousCapsule）/ MaterialKolor 与 Miuix、COUI 原生模糊库；`LiquidGlass.kt` 改为按引擎的官方库实现（Material vibrancy+blur+lens，Miuix blur+胶囊透镜 AGSL+描边，COUI blur+提饱和）；玻璃只作用于顶栏与悬浮底栏，不再换背景、改卡片、改配色；Material 用 MaterialKolor 动态取色；`CapsuleDock` 按 legado FloatingBottomBar 重写（COUI 恒悬浮）；播放页迁移到新玻璃 API。
+- **v3.11-beta**（当前）：对照 legado-with-MD3 源码修复 v3.10 反馈 —— 顶栏改紧凑单行小顶栏并透明化（MiuixBlurredTopBar / couiProgressiveBlur），内容改为列表内让位让上下栏真正采到滚动内容；修复底栏按钮失灵（每 tab 独立 clickable + rememberUpdatedState，拖拽不抢点击）；修复 Material 风格切换闪退（组合期同步 ThemeState、dynamicColorScheme + runCatching 兜底、movableContentOf）；重写悬浮底栏玻璃与指示滑块（Material combined backdrop + lens 折射 / 高光 / 内阴影 / 速度形变，COUI 玻璃胶囊 + 高光，Miuix 用原生 GlassNavigationBar）；COUI / MIUIX 推荐页改为卡片式推荐流；debug 版新增完整运行日志（会话分隔、主题 / 切页 / 采样源 / 解析日志，设置页可展开与导出）。
+- **v3.10-beta**：完全重写液态玻璃与悬浮底栏 —— 引入 AndroidLiquidGlass（kyant backdrop）/ Shapes（ContinuousCapsule）/ MaterialKolor 与 Miuix、COUI 原生模糊库；`LiquidGlass.kt` 改为按引擎的官方库实现（Material vibrancy+blur+lens，Miuix blur+胶囊透镜 AGSL+描边，COUI blur+提饱和）；玻璃只作用于顶栏与悬浮底栏，不再换背景、改卡片、改配色；Material 用 MaterialKolor 动态取色；`CapsuleDock` 按 legado FloatingBottomBar 重写（COUI 恒悬浮）；播放页迁移到新玻璃 API。
 - **v3.9-beta**：发现改「推荐」页（每日推荐大卡片、猜你喜欢 / 热门推荐两列大卡片、最近播放横向大卡片）+ 独立搜索页；整页内容录制成 BackdropSource，顶栏 gradualBlur 与悬浮底栏 glass 采样内容层，玻璃透出内容而非盖住；设置新增「外观」页并改名「悬浮底栏」「悬浮底栏液态玻璃」；Miuix / COUI 恢复原生顶栏与导航栏。
 - **v3.8-beta**：放弃 v3.7 主界面与自研玻璃绘制 —— 液态玻璃引擎直接移植 olbyine `Backdrop.kt`（BackdropSource 采样 + 饱和度矩阵 + RenderEffect 模糊降采样 + AGSL 透镜弯折/7 次光谱色散/定向高光 + 多层渐进模糊 + 效果缓存 + 异常兜底）；新增 `HomeApp.kt` 完全重写主壳与发现页（大标题页头、玻璃胶囊搜索、平台胶囊、三张玻璃卡片空态、歌曲列表、玻璃迷你播放条 + 进度条、悬浮胶囊底栏）；胶囊底栏按 olbyine `LiquidTabBar` 重写（rubberband 拖动 / 惯性甩动 / 按压拉伸）；Miuix / COUI 玻璃模式共用新顶栏与胶囊底栏。
 - **v3.7-beta**：新增胶囊模式（三套界面共用悬浮胶囊底栏：弹簧指示器、点按 / 左右拖动 / 惯性甩动 / 按压回弹，可在设置 → 材质开关）；液态玻璃引擎重写（模糊后饱和度矩阵 + AGSL 三通道色散 / 折射 28dp / 1.05 + 重力感应定向受光 + 顶栏 / 底栏渐进模糊 `glassBarBlur`）；解决 Miuix / COUI 与玻璃打架（玻璃开启时自绘玻璃顶栏 + 玻璃胶囊 / 透明导航 + 玻璃卡片）；Material 主界面重构（大标题页头、胶囊搜索框、渐变搜索按钮、横向平台胶囊、热门 / 最近 / 音源卡片、带进度条的玻璃迷你播放条）；歌词加大加粗（31sp Black / 26sp ExtraBold / 译文 16.5sp Bold + 柔光阴影）。

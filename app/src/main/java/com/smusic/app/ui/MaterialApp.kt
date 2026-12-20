@@ -200,6 +200,7 @@ internal fun MaterialLibrary(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(top = pageBarTopInset())
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -234,7 +235,7 @@ internal fun MaterialLibrary(
                         Button(onClick = onOpenSearch, shape = RoundedCornerShape(14.dp)) { Text("去发现音乐") }
                     }
                 } else {
-                    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+                    LazyColumn(contentPadding = rememberPageContentPadding(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
                         item {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
@@ -272,7 +273,7 @@ internal fun MaterialLibrary(
                         Button(onClick = onOpenSearch, shape = RoundedCornerShape(14.dp)) { Text("去发现音乐") }
                     }
                 } else {
-                    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+                    LazyColumn(contentPadding = rememberPageContentPadding(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
                         item {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
@@ -306,7 +307,7 @@ internal fun MaterialLibrary(
             }
 
             else -> {
-                LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+                LazyColumn(contentPadding = rememberPageContentPadding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -427,7 +428,7 @@ internal fun MaterialPlaylistDetail(
         }
         return
     }
-    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+    LazyColumn(contentPadding = rememberPageContentPadding(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
         item {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
@@ -485,7 +486,7 @@ internal fun MaterialLocal(
     val songs = local.filtered
     Column(Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = pageBarTopInset()).padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextField(
@@ -539,7 +540,7 @@ internal fun MaterialLocal(
         if (songs.isEmpty() && !local.loading) {
             MEmptyState("没有找到本地音乐", "请确认设备中存有音频文件，或点击右上角重新扫描") {}
         } else {
-            LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+            LazyColumn(contentPadding = rememberPageContentPadding(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
                 itemsIndexed(songs, key = { _, s -> s.id }) { index, song ->
                     MSongRow(
                         song = song,
@@ -576,7 +577,7 @@ internal fun MaterialMine(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -686,7 +687,7 @@ internal fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit
     val diagDir = remember { CrashLogger.internalDir() }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -907,8 +908,7 @@ internal fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             TextButton(onClick = {
-                                val f = diagDir?.let { File(it, "app.log") }
-                                if (f != null && f.exists()) CrashLogger.shareReport(context, f, "导出运行日志") else viewModel.toast("暂无运行日志文件")
+                                if (!AppLog.share(context, "导出运行日志")) viewModel.toast("暂无运行日志文件")
                             }) { Text("导出运行日志", color = Coral, fontSize = 13.sp) }
                             TextButton(onClick = { diag.refresh++ }) { Text("刷新", color = TextSecondary, fontSize = 13.sp) }
                         }
@@ -944,7 +944,7 @@ internal fun MaterialSources(viewModel: AppViewModel) {
     val activeSource = sources.firstOrNull { it.id == activeId }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

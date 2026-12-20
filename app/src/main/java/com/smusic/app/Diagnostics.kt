@@ -18,8 +18,8 @@ import java.util.Locale
  * 崩溃时由 CrashLogger 一并写入报告，native 崩溃也能在下次启动看到崩溃前最后一段日志。
  */
 object AppLog {
-    private const val MAX_LINES = 400
-    private const val MAX_FILE_BYTES = 256 * 1024L
+    private const val MAX_LINES = 800
+    private const val MAX_FILE_BYTES = 512 * 1024L
     private val buffer = ArrayDeque<String>()
     private val lock = Any()
 
@@ -31,22 +31,26 @@ object AppLog {
             val dir = File(context.filesDir, "diagnostics").apply { mkdirs() }
             val f = File(dir, "app.log")
             if (f.exists() && f.length() > MAX_FILE_BYTES) {
-                val tail = f.readLines().takeLast(600)
+                val tail = f.readLines().takeLast(1200)
                 f.writeText(tail.joinToString("\n") + "\n")
             }
             logFile = f
+            // 会话分隔线：方便在导出日志里区分每次启动
+            val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
+            f.appendText("\n===== S-Music 运行日志会话开始 $ts =====\n")
         }
     }
 
     fun log(tag: String, message: String) {
         val ts = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
-        val line = "$ts [$tag] ${message.replace("\n", " ⏎ ").take(800)}"
+        val thread = if (BuildConfig.DEBUG) " ${Thread.currentThread().name}" else ""
+        val line = "$ts$thread [$tag] ${message.replace("\n", " ⏎ ").take(1200)}"
         synchronized(lock) {
             buffer.addLast(line)
             while (buffer.size > MAX_LINES) buffer.removeFirst()
             runCatching { logFile?.appendText(line + "\n") }
         }
-        runCatching { android.util.Log.println(android.util.Log.DEBUG, "SMusic-$tag", message.take(800)) }
+        runCatching { android.util.Log.println(android.util.Log.DEBUG, "SMusic-$tag", message.take(1200)) }
     }
 
     fun dump(): String = synchronized(lock) { buffer.joinToString("\n") }
@@ -54,6 +58,41 @@ object AppLog {
     fun tailFile(maxLines: Int = 160): String = runCatching {
         logFile?.readLines()?.takeLast(maxLines)?.joinToString("\n").orEmpty()
     }.getOrDefault("")
+
+    fun file(): File? = logFile?.takeIf { it.exists() }
+
+    fun clear() {
+        synchronized(lock) {
+            buffer.clear()
+            runCatching { logFile?.writeText("") }
+        }
+    }
+
+    /** 导出完整运行日志（普通日志，不只是崩溃日志）：分享面板 + 复制到外部私有目录便于 adb pull。 */
+    fun share(context: Context, chooserTitle: String = "导出运行日志"): Boolean {
+        val f = logFile?.takeIf { it.exists() } ?: return false
+        return runCatching {
+            runCatching {
+                CrashLogger.externalDir(context)?.let { dir ->
+                    File(dir, "app.log").writeText(f.readText())
+                }
+            }
+            val uri: Uri = FileProvider.getUriForFile(context, context.packageName + ".files", f)
+            val text = f.readText().takeLast(12000)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "S-Music 运行日志 · ${BuildConfig.VERSION_NAME}")
+                putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(intent, chooserTitle).apply {
+                if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+            true
+        }.getOrDefault(false)
+    }
 }
 
 data class CrashReport(

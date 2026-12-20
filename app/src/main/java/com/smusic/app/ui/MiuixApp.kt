@@ -1,8 +1,10 @@
 package com.smusic.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -57,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -91,6 +96,9 @@ import top.yukonga.miuix.kmp.basic.TabRow as MiuixTabRow
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet as MiuixBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference as MiuixArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference as MiuixRadioPreference
@@ -122,6 +130,7 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
     BackHandler(enabled = openedPlaylistId == null && tab == MainTab.MINE && minePage != "home") { minePage = "home" }
 
     val selectTab: (MainTab) -> Unit = { item ->
+        AppLog.log("ui", "Miuix 切换标签 -> ${item.key}")
         if (item != MainTab.LIBRARY) openedPlaylistId = null
         if (item == MainTab.MINE) minePage = "home"
         tabKey = item.key
@@ -143,13 +152,6 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
         tab == MainTab.MINE && minePage == "about" -> "关于"
         else -> tab.label
     }
-    val subtitle = when {
-        openedPlaylist != null -> "歌单 · ${openedPlaylist.songs.size} 首"
-        tab == MainTab.MINE && minePage == "settings" -> "界面、材质、解析与诊断"
-        tab == MainTab.MINE && minePage == "sources" -> "落雪 LX 音源管理"
-        tab == MainTab.MINE && minePage == "about" -> "版本、开源许可与诊断"
-        else -> tab.subtitle
-    }
     val onBack: (() -> Unit)? = when {
         openedPlaylistId != null -> { { openedPlaylistId = null } }
         tab == MainTab.MINE && minePage != "home" -> { { minePage = "home" } }
@@ -170,32 +172,34 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
             modifier = Modifier.fillMaxSize(),
             containerColor = colors.surface,
             topBar = {
-                // 按 legado 的 Miuix 实现：原生 MiuixTopAppBar 不变，玻璃开启时只在后面加渐进模糊采样层
+                // 按 legado 的 Miuix 实现：原生单行小顶栏（不传 subtitle），玻璃开启时顶栏透明、
+                // 由 MiuixBlurredTopBar 在背后做顶部渐进模糊
                 MiuixBlurredTopBar(
                     backdrop = backdrop,
                     tint = colors.surface,
                     scrollBehavior = scrollBehavior
                 ) {
                     MiuixTopAppBar(
-                                title = title,
-                                subtitle = subtitle,
-                                scrollBehavior = scrollBehavior,
-                                navigationIcon = {
-                                    if (onBack != null) {
-                                        MiuixIconButton(onClick = onBack) {
-                                            Icon(
-                                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                                contentDescription = "返回",
-                                                tint = colors.onSurface,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
-                                    }
-                                },
-                                actions = {
-                                    Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
+                        title = title,
+                        scrollBehavior = scrollBehavior,
+                        color = if (backdrop != null) Color.Transparent else colors.surface,
+                        titleColor = colors.onSurface,
+                        navigationIcon = {
+                            if (onBack != null) {
+                                MiuixIconButton(onClick = onBack) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "返回",
+                                        tint = colors.onSurface,
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                 }
-                            )
+                            }
+                        },
+                        actions = {
+                            Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
+                        }
+                    )
                 }
             },
             bottomBar = {
@@ -233,13 +237,17 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
             }
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
-                // 页面内容录制成玻璃采样源（背景色即 Miuix 原生 surface），供顶栏 / 悬浮底栏实时采样
+                // 页面内容录制成玻璃采样源（背景色即 Miuix 原生 surface），供顶栏 / 悬浮底栏实时采样；
+                // 内容不再被 Scaffold padding 顶到栏下：由 LocalPageBarInsets 让各页列表用 contentPadding 避让，
+                // 滚动时内容会从透明顶栏 / 悬浮底栏后面经过，模糊才采得到真实内容。
                 Box(Modifier.fillMaxSize().glassBackdropSource(backdrop)) {
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .padding(padding)
-                        ) {
+                    CompositionLocalProvider(
+                        LocalPageBarInsets provides PaddingValues(
+                            top = padding.calculateTopPadding(),
+                            bottom = padding.calculateBottomPadding()
+                        )
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
                             when (tab) {
                                 MainTab.DISCOVER -> MiuixDiscover(
                                     viewModel = viewModel,
@@ -308,6 +316,7 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                                     )
                                 }
                         }
+                    }
                 }
             }
                 // Miuix 底部弹层：歌曲菜单（位于采样源之外，避免玻璃采样自引用）
@@ -347,14 +356,47 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                         )
                     }
                 }
-                CapsuleDock(
-                    selected = tab,
-                    onSelect = selectTab,
-                    backdrop = backdrop,
-                    surfaceColor = colors.surface,
-                    itemColor = colors.onSurface,
-                    mutedColor = colors.onSurfaceVariantSummary
-                )
+                if (backdrop?.miuix != null) {
+                    // 按 legado 的 HyperOS 4 路径：底栏玻璃直接用 Miuix 原生 GlassNavigationBar
+                    // （自带玻璃胶囊材质、指示器与选中动效），采样源是整页内容
+                    val selectedIndex = MainTab.entries.indexOf(tab).coerceAtLeast(0)
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)
+                    ) {
+                        GlassNavigationBar(
+                            items = MainTab.entries.map { item ->
+                                GlassNavigationItem(
+                                    icon = item.icon,
+                                    label = item.label,
+                                    contentDescription = item.label
+                                )
+                            },
+                            selectedIndex = selectedIndex,
+                            onSelect = { index ->
+                                MainTab.entries.getOrNull(index)?.let { selectTab(it) }
+                            },
+                            backdrop = backdrop.miuix,
+                            modifier = Modifier.fillMaxWidth(),
+                            defaultWindowInsetsPadding = false,
+                            height = 64.dp,
+                            alpha = 0.66f,
+                            material = GlassNavigationBarDefaults.material().copy(blurRadius = 12.dp),
+                            selectedColor = colors.primary
+                        )
+                    }
+                } else {
+                    CapsuleDock(
+                        selected = tab,
+                        onSelect = selectTab,
+                        backdrop = backdrop,
+                        surfaceColor = colors.surface,
+                        itemColor = colors.onSurface,
+                        mutedColor = colors.onSurfaceVariantSummary
+                    )
+                }
             }
         }
 
@@ -565,7 +607,7 @@ private fun MiuixPrimaryButton(text: String, modifier: Modifier = Modifier, enab
     }
 }
 
-// ───────────────────────── 发现 ─────────────────────────
+// ───────────────────────── 推荐 ─────────────────────────
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -584,145 +626,341 @@ private fun MiuixDiscover(
     val error by viewModel.searchError.collectAsStateWithLifecycle()
     val total by viewModel.searchTotal.collectAsStateWithLifecycle()
     val hasMore by viewModel.searchHasMore.collectAsStateWithLifecycle()
-    val history by viewModel.searchHistory.collectAsStateWithLifecycle()
+    val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
     val engineState by viewModel.engineState.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
     val platforms = remember { listOf("all" to "综合") + Platform.searchable.map { it.key to it.label } }
+    val recommend = remember(favorites, history) { (favorites + history).distinctBy { it.id } }
+    val showingResults = results.isNotEmpty() || loading || error != null
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MiuixTextField(
-                value = query,
-                onValueChange = { viewModel.onSearchQueryChange(it.take(60)) },
-                modifier = Modifier.weight(1f),
-                cornerRadius = 16.dp,
-                label = "搜索歌曲、歌手、专辑",
-                leadingIcon = {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.onSurfaceVariantSummary, modifier = Modifier.size(19.dp))
-                },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        MiuixIconButton(onClick = { viewModel.clearSearch() }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "清空", tint = colors.onSurfaceVariantSummary, modifier = Modifier.size(17.dp))
+    LazyColumn(
+        modifier = listModifier.fillMaxSize(),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                MiuixTextField(
+                    value = query,
+                    onValueChange = { viewModel.onSearchQueryChange(it.take(60)) },
+                    modifier = Modifier.weight(1f),
+                    cornerRadius = 16.dp,
+                    label = "搜索歌曲、歌手、专辑",
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.onSurfaceVariantSummary, modifier = Modifier.size(19.dp))
+                    },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            MiuixIconButton(onClick = { viewModel.clearSearch() }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "清空", tint = colors.onSurfaceVariantSummary, modifier = Modifier.size(17.dp))
+                            }
                         }
                     }
-                }
-            )
-            Spacer(Modifier.width(10.dp))
-            MiuixPrimaryButton(text = "搜索") { viewModel.submitSearch() }
+                )
+                Spacer(Modifier.width(10.dp))
+                MiuixPrimaryButton(text = "搜索") { viewModel.submitSearch() }
+            }
         }
 
-        MiuixTabRow(
-            tabs = platforms.map { it.second },
-            selectedTabIndex = platforms.indexOfFirst { it.first == platform }.coerceAtLeast(0),
-            onTabSelected = { index -> viewModel.selectPlatform(platforms[index].first) },
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-        )
-
-        if (results.isEmpty() && !loading) {
-            LazyColumn(
-                modifier = listModifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                if (error != null) {
-                    item {
-                        MiuixGlassCard(cornerRadius = 16.dp) {
-                            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                                Text("搜索失败", color = colors.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.height(4.dp))
-                                Text(error ?: "", color = colors.onSurfaceVariantSummary, fontSize = 13.sp, lineHeight = 19.sp)
-                            }
-                        }
-                    }
-                }
-                if (history.isNotEmpty()) {
-                    item {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("最近搜索", color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                Text(
-                                    "清空",
-                                    color = colors.primary,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewModel.clearSearchHistory() }.padding(horizontal = 6.dp, vertical = 3.dp)
-                                )
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                history.forEach { word -> MiuixTag(word, colors.surfaceContainerHigh, colors.onSurface) { viewModel.submitSearch(word, platform) } }
-                            }
-                        }
-                    }
-                }
+        if (showingResults) {
+            item {
+                MiuixTabRow(
+                    tabs = platforms.map { it.second },
+                    selectedTabIndex = platforms.indexOfFirst { it.first == platform }.coerceAtLeast(0),
+                    onTabSelected = { index -> viewModel.selectPlatform(platforms[index].first) },
+                    modifier = Modifier.padding(vertical = 2.dp)
+                )
+            }
+            if (error != null) {
                 item {
-                    Column {
-                        Text("热门搜索", color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(10.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            searchHotWords.forEach { word -> MiuixTag(word, colors.surfaceContainerHigh, colors.onSurface) { viewModel.submitSearch(word, platform) } }
-                        }
-                    }
-                }
-                item {
-                    val status = when (val s = engineState) {
-                        is EngineState.Ready -> "已启用：${s.name}"
-                        is EngineState.Loading -> "正在启用：${s.name}"
-                        is EngineState.Error -> "启用失败：${s.message}"
-                        else -> "尚未启用音源"
-                    }
-                    MiuixGlassCard(cornerRadius = 16.dp, onClick = onOpenSources) {
-                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("音源状态", color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.height(3.dp))
-                                Text(status, color = colors.onSurfaceVariantSummary, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                            Text("管理", color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    MiuixGlassCard(cornerRadius = 16.dp) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("搜索失败", color = colors.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(4.dp))
+                            Text(error ?: "", color = colors.onSurfaceVariantSummary, fontSize = 13.sp, lineHeight = 19.sp)
                         }
                     }
                 }
             }
-        } else {
-            LazyColumn(
-                modifier = listModifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp)
-            ) {
-                if (results.isNotEmpty()) {
-                    item {
-                        Text(
-                            "找到 ${if (total > results.size) "$total " else ""}首歌曲",
-                            color = colors.onSurfaceVariantSummary,
-                            fontSize = 12.5.sp,
-                            modifier = Modifier.padding(start = 16.dp, bottom = 2.dp)
-                        )
-                    }
-                }
-                itemsIndexed(results, key = { _, s -> s.id }) { index, song ->
-                    MiuixSongRow(
-                        song = song,
-                        index = index + 1,
-                        isCurrent = playerState.currentSong?.id == song.id,
-                        onClick = { onPlay(results, index) },
-                        onMore = { onSongMore(song) }
+            if (results.isNotEmpty()) {
+                item {
+                    Text(
+                        "找到 ${if (total > results.size) "$total " else ""}首歌曲",
+                        color = colors.onSurfaceVariantSummary,
+                        fontSize = 12.5.sp
                     )
                 }
-                if (loading) {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                            Text("搜索中…", color = colors.onSurfaceVariantSummary, fontSize = 13.sp)
+            }
+            itemsIndexed(results, key = { _, s -> s.id }) { index, song ->
+                MiuixSongRow(
+                    song = song,
+                    index = index + 1,
+                    isCurrent = playerState.currentSong?.id == song.id,
+                    onClick = { onPlay(results, index) },
+                    onMore = { onSongMore(song) }
+                )
+            }
+            if (loading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        Text("搜索中…", color = colors.onSurfaceVariantSummary, fontSize = 13.sp)
+                    }
+                }
+            }
+            if (hasMore && !loading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                        MiuixTextButton(text = "加载更多", onClick = { viewModel.loadMore() })
+                    }
+                }
+            }
+        } else {
+            if (searchHistory.isNotEmpty()) {
+                item {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("最近搜索", color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(
+                                "清空",
+                                color = colors.primary,
+                                fontSize = 13.sp,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewModel.clearSearchHistory() }.padding(horizontal = 6.dp, vertical = 3.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            searchHistory.forEach { word -> MiuixTag(word, colors.surfaceContainerHigh, colors.onSurface) { viewModel.submitSearch(word, platform) } }
                         }
                     }
                 }
-                if (hasMore && !loading) {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                            MiuixTextButton(text = "加载更多", onClick = { viewModel.loadMore() })
+            }
+
+            // 每日推荐大卡片
+            item {
+                MiuixGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 24.dp,
+                    insideMargin = PaddingValues(0.dp),
+                    onClick = {
+                        if (recommend.isNotEmpty()) onPlay(recommend, 0) else viewModel.toast("收藏或播放几首歌，这里就会出现你的专属推荐")
+                    }
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(176.dp)
+                            .background(Brush.linearGradient(listOf(colors.primary, colors.primary.copy(alpha = 0.72f))))
+                    ) {
+                        Canvas(Modifier.matchParentSize()) {
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.16f),
+                                radius = size.minDimension * 0.62f,
+                                center = Offset(size.width * 0.86f, size.height * 0.08f)
+                            )
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.10f),
+                                radius = size.minDimension * 0.42f,
+                                center = Offset(size.width * 0.12f, size.height * 0.95f)
+                            )
+                        }
+                        Column(Modifier.fillMaxSize().padding(20.dp)) {
+                            Text("每日推荐", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                if (recommend.isNotEmpty()) "根据你的收藏与最近播放生成" else "收藏或播放几首歌，这里就会出现你的专属推荐",
+                                color = Color.White.copy(alpha = 0.88f),
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Color.White)
+                                        .padding(horizontal = 18.dp, vertical = 9.dp)
+                                ) {
+                                    Text(
+                                        if (recommend.isNotEmpty()) "播放全部" else "去搜索",
+                                        color = colors.primary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                if (recommend.isNotEmpty()) {
+                                    Spacer(Modifier.width(12.dp))
+                                    Text("共 ${recommend.size} 首", color = Color.White.copy(alpha = 0.85f), fontSize = 12.5.sp)
+                                }
+                            }
                         }
                     }
+                }
+            }
+
+            // 猜你喜欢：两列大卡片
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("猜你喜欢", color = colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        if (recommend.isNotEmpty()) {
+                            Text("${recommend.size} 首", color = colors.onSurfaceVariantSummary, fontSize = 12.5.sp)
+                        }
+                    }
+                    if (recommend.isEmpty()) {
+                        MiuixGlassCard(cornerRadius = 18.dp) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("还没有喜欢的歌，搜索并收藏几首吧", color = colors.onSurfaceVariantSummary, fontSize = 13.5.sp)
+                            }
+                        }
+                    } else {
+                        recommend.take(6).chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                pair.forEach { song ->
+                                    MiuixSongCard(
+                                        song = song,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            val index = recommend.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
+                                            onPlay(recommend, index)
+                                        },
+                                        onMore = { onSongMore(song) }
+                                    )
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 热门推荐：两列文字大卡片
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("热门推荐", color = colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    searchHotWords.take(6).chunked(2).forEachIndexed { rowIndex, pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            pair.forEachIndexed { colIndex, word ->
+                                MiuixGlassCard(
+                                    modifier = Modifier.weight(1f),
+                                    cornerRadius = 18.dp,
+                                    onClick = { viewModel.submitSearch(word, platform) }
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                        Text("#%02d".format(rowIndex * 2 + colIndex + 1), color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(word, color = colors.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+
+            // 最近播放：横向大卡片
+            if (history.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("最近播放", color = colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            history.take(8).forEachIndexed { index, song ->
+                                MiuixSongCard(
+                                    song = song,
+                                    modifier = Modifier.width(142.dp),
+                                    onClick = { onPlay(history, index) },
+                                    onMore = { onSongMore(song) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 音源状态
+            item {
+                val status = when (val s = engineState) {
+                    is EngineState.Ready -> "已启用：${s.name}"
+                    is EngineState.Loading -> "正在启用：${s.name}"
+                    is EngineState.Error -> "启用失败：${s.message}"
+                    else -> "尚未启用音源"
+                }
+                MiuixGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp, onClick = onOpenSources) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(colors.primary.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Link, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("音源状态", color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(3.dp))
+                            Text(status, color = colors.onSurfaceVariantSummary, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text("管理", color = colors.primary, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiuixSongCard(
+    song: Song,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onMore: () -> Unit
+) {
+    val colors = MiuixTheme.colorScheme
+    MiuixGlassCard(
+        modifier = modifier,
+        cornerRadius = 16.dp,
+        insideMargin = PaddingValues(0.dp),
+        onClick = onClick
+    ) {
+        Column(Modifier.fillMaxWidth().padding(8.dp)) {
+            CoverArt(song = song, modifier = Modifier.fillMaxWidth().aspectRatio(1f), shape = RoundedCornerShape(12.dp))
+            Spacer(Modifier.height(7.dp))
+            Text(
+                song.name,
+                color = colors.onSurface,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    song.singer,
+                    color = colors.onSurfaceVariantSummary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier.size(24.dp).clip(CircleShape).clickable(onClick = onMore),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "更多", tint = colors.onSurfaceVariantSummary, modifier = Modifier.size(17.dp))
                 }
             }
         }
@@ -769,7 +1007,7 @@ private fun MiuixLibrary(
             tabs = labels,
             selectedTabIndex = tab,
             onTabSelected = onTabChange,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            modifier = Modifier.padding(top = pageBarTopInset()).padding(horizontal = 12.dp, vertical = 4.dp)
         )
         when (tab) {
             0 -> if (favorites.isEmpty()) {
@@ -777,7 +1015,7 @@ private fun MiuixLibrary(
                     MiuixPrimaryButton("去发现音乐", onClick = onOpenSearch)
                 }
             } else {
-                LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+                LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = rememberPageContentPadding(bottom = 28.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             MiuixPrimaryButton("播放全部") { onPlay(favorites, 0) }
@@ -800,7 +1038,7 @@ private fun MiuixLibrary(
                     MiuixPrimaryButton("去发现音乐", onClick = onOpenSearch)
                 }
             } else {
-                LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+                LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = rememberPageContentPadding(bottom = 28.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             MiuixPrimaryButton("播放全部") { onPlay(history, 0) }
@@ -820,7 +1058,7 @@ private fun MiuixLibrary(
                 }
             }
 
-            else -> LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
+            else -> LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = rememberPageContentPadding(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("我的歌单", color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -904,7 +1142,7 @@ private fun MiuixPlaylistDetail(
         }
         return
     }
-    LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+    LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = rememberPageContentPadding(bottom = 28.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 MiuixPrimaryButton("播放全部") { onPlay(playlist.songs, 0) }
@@ -947,7 +1185,7 @@ private fun MiuixLocal(
     val songs = local.filtered
     Column(Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = pageBarTopInset()).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             MiuixTextField(
@@ -980,7 +1218,7 @@ private fun MiuixLocal(
         if (songs.isEmpty() && !local.loading) {
             MiuixEmpty("没有找到本地音乐", "请确认设备中存有音频文件，或点击右上角重新扫描")
         } else {
-            LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+            LazyColumn(modifier = listModifier.fillMaxSize(), contentPadding = rememberPageContentPadding(bottom = 28.dp)) {
                 itemsIndexed(songs, key = { _, s -> s.id }) { index, song ->
                     MiuixSongRow(
                         song = song,
@@ -1018,7 +1256,7 @@ private fun MiuixMine(
     }
     LazyColumn(
         modifier = listModifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -1230,8 +1468,7 @@ private fun MiuixSettings(
                     Spacer(Modifier.height(8.dp))
                     Row {
                         MiuixTextButton(text = "导出运行日志", onClick = {
-                            val f = diagDir?.let { File(it, "app.log") }
-                            if (f != null && f.exists()) CrashLogger.shareReport(context, f, "导出运行日志") else viewModel.toast("暂无运行日志文件")
+                            if (!AppLog.share(context, "导出运行日志")) viewModel.toast("暂无运行日志文件")
                         })
                         MiuixTextButton(text = "刷新", onClick = { diag.refresh++ })
                     }
@@ -1270,7 +1507,7 @@ private fun MiuixSources(viewModel: AppViewModel, listModifier: Modifier) {
 
     LazyColumn(
         modifier = listModifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

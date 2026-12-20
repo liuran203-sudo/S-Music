@@ -61,6 +61,12 @@ class MainActivity : ComponentActivity() {
         ThemeState.style = viewModel.uiStyle.value
         ThemeState.liquidGlass = viewModel.liquidGlass.value
         ThemeState.capsuleDock = viewModel.capsuleDock.value
+        AppLog.log(
+            "ui",
+            "启动 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) style=${ThemeState.style} " +
+                "glass=${ThemeState.liquidGlass} capsule=${ThemeState.capsuleDock} " +
+                "device=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} sdk=${android.os.Build.VERSION.SDK_INT}"
+        )
         setContent {
             val style by viewModel.uiStyle.collectAsStateWithLifecycle()
             val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
@@ -71,9 +77,6 @@ class MainActivity : ComponentActivity() {
             val view = LocalView.current
             val light = style.palette.isLight
             SideEffect {
-                ThemeState.style = style
-                ThemeState.liquidGlass = liquidGlass
-                ThemeState.capsuleDock = capsuleDock
                 val window = (view.context as? Activity)?.window ?: return@SideEffect
                 val controller = WindowCompat.getInsetsController(window, view)
                 controller.isAppearanceLightStatusBars = light

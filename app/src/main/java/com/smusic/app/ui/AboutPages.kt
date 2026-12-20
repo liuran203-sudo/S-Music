@@ -110,7 +110,7 @@ fun MaterialAboutPage() {
     val colors = rowColors()
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -278,6 +278,7 @@ fun MiuixAboutPage(listModifier: Modifier) {
             .fillMaxSize()
             .then(listModifier)
             .verticalScroll(rememberScrollState())
+            .padding(top = pageBarTopInset())
             .padding(start = 16.dp, end = 16.dp, bottom = 28.dp)
     ) {
         // 大 Logo + 应用名 + 版本号（参考 legado MiuixAboutScreen 的头部）
@@ -408,7 +409,7 @@ fun CouiAboutPage(listModifier: Modifier) {
 
     LazyColumn(
         modifier = listModifier.fillMaxSize().overScrollVertical(),
-        contentPadding = PaddingValues(bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         item {

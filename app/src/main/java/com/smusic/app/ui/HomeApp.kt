@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smusic.app.AppLog
 import com.smusic.app.AppViewModel
 import com.smusic.app.data.EngineState
 import com.smusic.app.data.Platform
@@ -105,6 +106,7 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
         searchOpen = false
         if (item != MainTab.LIBRARY) openedPlaylistId = null
         if (item == MainTab.MINE) minePage = "home"
+        AppLog.log("ui", "Material 切换标签 -> ${item.key}")
         tabKey = item.key
     }
     val openSources: () -> Unit = {
@@ -144,12 +146,18 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
 
     val backdrop = rememberGlassBackdrop(Ink)
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val topPad = statusTop + 76.dp
+    // 顶栏改为 legado 同款 56dp 紧凑单行顶栏，列表顶部只需避让 56dp + 8dp 间距
+    val topPad = statusTop + 64.dp
     val bottomPad = 154.dp
 
     Box(Modifier.fillMaxSize().background(Ink)) {
         // 整页（原始背景 + 页面内容）录制成玻璃采样源，供顶栏 / 悬浮底栏的材质实时采样
         Box(Modifier.fillMaxSize().glassBackdropSource(backdrop)) {
+            // 顶栏 / 底栏覆盖在内容之上：页面列表通过 LocalPageBarInsets（rememberPageContentPadding）避让，
+            // 滚动时内容会从顶栏 / 悬浮底栏后面经过，玻璃才能采到真实内容。
+            CompositionLocalProvider(
+                LocalPageBarInsets provides PaddingValues(top = topPad, bottom = bottomPad)
+            ) {
             AmbientBackground {
                     if (searchOpen) {
                         HomeSearchPage(
@@ -175,7 +183,7 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                                 bottomPad = bottomPad
                             )
 
-                            MainTab.LIBRARY -> Box(Modifier.fillMaxSize().padding(top = topPad, bottom = bottomPad)) {
+                            MainTab.LIBRARY -> Box(Modifier.fillMaxSize()) {
                                 if (openedPlaylist != null) {
                                     MaterialPlaylistDetail(
                                         playlist = openedPlaylist,
@@ -201,7 +209,7 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                                 }
                             }
 
-                            MainTab.LOCAL -> Box(Modifier.fillMaxSize().padding(top = topPad, bottom = bottomPad)) {
+                            MainTab.LOCAL -> Box(Modifier.fillMaxSize()) {
                                 MaterialLocal(
                                     viewModel = viewModel,
                                     onPlay = onPlay,
@@ -209,7 +217,7 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                                 )
                             }
 
-                            MainTab.MINE -> Box(Modifier.fillMaxSize().padding(top = topPad, bottom = bottomPad)) {
+                            MainTab.MINE -> Box(Modifier.fillMaxSize()) {
                                 when (minePage) {
                                     "settings" -> MaterialSettings(
                                         viewModel = viewModel,
@@ -232,6 +240,7 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                         }
                     }
                 }
+            }
             }
 
             // 顶栏浮层：采样页面内容做玻璃材质（未开启玻璃时为原纯色底）
@@ -930,7 +939,7 @@ private fun AppearancePage(viewModel: AppViewModel) {
     val capsuleDock by viewModel.capsuleDock.collectAsStateWithLifecycle()
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = rememberPageContentPadding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {

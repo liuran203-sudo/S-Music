@@ -617,16 +617,19 @@ class MusicRepository(private val context: Context) {
     }
 
     fun setUiStyle(style: UiStyle) {
+        AppLog.log("theme", "setUiStyle $style")
         _uiStyle.value = style
         store.uiStyle = style.key
     }
 
     fun setLiquidGlass(enabled: Boolean) {
+        AppLog.log("theme", "setLiquidGlass $enabled")
         _liquidGlass.value = enabled
         store.liquidGlass = enabled
     }
 
     fun setCapsuleDock(enabled: Boolean) {
+        AppLog.log("theme", "setCapsuleDock $enabled")
         _capsuleDock.value = enabled
         store.capsuleDock = enabled
     }
