@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -153,70 +154,88 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
     }
 
     val colors = COUITheme.colorScheme
-    val glass = IsGlassEnabled
-    val backdrop = rememberGlassBackdropState()
-    val glassLight = rememberGlassLightState()
+    // COUI 底部导航固定为悬浮胶囊（与 legado 的 ThemeResolver 一致）
+    val floating = IsFloatingDock
+    val backdrop = rememberGlassBackdrop(colors.backgroundWithCard)
     val scrollBehavior = COUIScrollBehavior()
     val listScroll = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+    val hasMiniPlayer = playerState.currentSong != null
+    val bottomReserve = 76.dp + if (hasMiniPlayer) 70.dp else 0.dp
 
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop, LocalGlassLight provides glassLight) {
-        Box(Modifier.fillMaxSize().background(colors.backgroundWithCard)) {
-                AmbientBackground(backdrop = backdrop) {
-                    CouiScaffold(
-                        modifier = Modifier.fillMaxSize(),
-                        containerColor = if (glass) Color.Transparent else colors.backgroundWithCard,
-                        topBar = {
-                            // 按 legado 的 COUI 实现：使用原生 CouiTopAppBar，不叠加自绘风格
-                            CouiTopAppBar(
-                                title = title,
-                                subtitle = subtitle,
-                                scrollBehavior = scrollBehavior,
-                                color = colors.backgroundWithCard,
-                                titleColor = colors.labelPrimary,
-                                subtitleColor = colors.labelSecondaryVariant,
-                                navigationIcon = {
-                                    if (onBack != null) {
-                                        CouiIconButton(onClick = onBack) {
-                                            Icon(
-                                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                                contentDescription = "返回",
-                                                tint = colors.labelPrimary,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
-                                    }
-                                },
-                                actions = {
-                                    Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
-                                }
-                            )
-                        },
-                        bottomBar = {
-                            // 按 legado 的 COUI 实现：原生 CouiNavigationBar
-                            Column {
-                                if (playerState.currentSong != null) {
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                                        CouiMiniPlayer(
-                                            state = playerState,
-                                            onOpen = onOpenPlayer,
-                                            onToggle = { viewModel.togglePlayPause() },
-                                            onNext = { viewModel.next() }
-                                        )
-                                    }
-                                }
-                                CouiNavigationBar(color = colors.backgroundWithCard) {
-                                    MainTab.entries.forEach { item ->
-                                        CouiNavigationBarItem(
-                                            selected = item == tab,
-                                            onClick = { selectTab(item) },
-                                            icon = item.icon,
-                                            label = item.label
-                                        )
-                                    }
+    Box(Modifier.fillMaxSize().background(colors.backgroundWithCard)) {
+        CouiScaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = colors.backgroundWithCard,
+            topBar = {
+                // 按 legado 的 COUI 实现：原生 CouiTopAppBar 不变，玻璃开启时在后面垫一层 COUI 原生模糊
+                Box(
+                    Modifier.glassTopBarBackground(
+                        backdrop = backdrop,
+                        tint = colors.backgroundWithCard.copy(alpha = 0.62f)
+                    )
+                ) {
+                    CouiTopAppBar(
+                        title = title,
+                        subtitle = subtitle,
+                        scrollBehavior = scrollBehavior,
+                        color = if (backdrop != null) Color.Transparent else colors.backgroundWithCard,
+                        titleColor = colors.labelPrimary,
+                        subtitleColor = colors.labelSecondaryVariant,
+                        navigationIcon = {
+                            if (onBack != null) {
+                                CouiIconButton(onClick = onBack) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "返回",
+                                        tint = colors.labelPrimary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                 }
                             }
+                        },
+                        actions = {
+                            Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
                         }
-                    ) { padding ->
+                    )
+                }
+            },
+            bottomBar = {
+                if (!floating) {
+                    // 按 legado 的 COUI 实现：原生 CouiNavigationBar
+                    Column {
+                        if (hasMiniPlayer) {
+                            Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                                CouiMiniPlayer(
+                                    state = playerState,
+                                    onOpen = onOpenPlayer,
+                                    onToggle = { viewModel.togglePlayPause() },
+                                    onNext = { viewModel.next() }
+                                )
+                            }
+                        }
+                        CouiNavigationBar(color = colors.backgroundWithCard) {
+                            MainTab.entries.forEach { item ->
+                                CouiNavigationBarItem(
+                                    selected = item == tab,
+                                    onClick = { selectTab(item) },
+                                    icon = item.icon,
+                                    label = item.label
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // 悬浮胶囊模式下底栏由浮层绘制，这里只预留等高占位，内容不会被遮挡
+                    Column {
+                        Spacer(Modifier.navigationBarsPadding())
+                        Spacer(Modifier.height(bottomReserve))
+                    }
+                }
+            }
+        ) { padding ->
+            Box(Modifier.fillMaxSize()) {
+                // 页面内容录制成 COUI 玻璃采样源（背景色即 COUI 原生 backgroundWithCard）
+                Box(Modifier.fillMaxSize().glassBackdropSource(backdrop)) {
                         Box(
                             Modifier
                                 .fillMaxSize()
@@ -290,46 +309,70 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                                     )
                                 }
                             }
+                        }
+                }
+                // COUI 底部弹层：歌曲菜单（位于采样源之外，避免玻璃采样自引用）
+                if (menuSong != null) {
+                    val song = menuSong!!
+                    CouiSongSheet(
+                        song = song,
+                        isFavorite = favorites.any { it.id == song.id },
+                        onDismiss = { menuSong = null },
+                        onPlay = {
+                            menuSong = null
+                            onPlay(listOf(song), 0)
+                        },
+                        onToggleFavorite = {
+                            viewModel.toggleFavorite(song)
+                            menuSong = null
+                        },
+                        onAddToPlaylist = {
+                            menuSong = null
+                            playlistSong = song
+                        }
+                    )
+                }
+            }
+        }
 
-                    if (menuSong != null) {
-                        val song = menuSong!!
-                        CouiSongSheet(
-                            song = song,
-                            isFavorite = favorites.any { it.id == song.id },
-                            onDismiss = { menuSong = null },
-                            onPlay = {
-                                menuSong = null
-                                onPlay(listOf(song), 0)
-                            },
-                            onToggleFavorite = {
-                                viewModel.toggleFavorite(song)
-                                menuSong = null
-                            },
-                            onAddToPlaylist = {
-                                menuSong = null
-                                playlistSong = song
-                            }
+        // 底部浮层：迷你播放条 + 悬浮胶囊底栏（COUI 固定悬浮，盖在预留的底部区域上）
+        if (floating) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                if (hasMiniPlayer) {
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        CouiMiniPlayer(
+                            state = playerState,
+                            onOpen = onOpenPlayer,
+                            onToggle = { viewModel.togglePlayPause() },
+                            onNext = { viewModel.next() }
                         )
                     }
-                        }
-                    }
                 }
-
-            playlistSong?.let { song ->
-                AddToPlaylistSheet(
-                    song = song,
-                    playlists = playlists,
-                    onDismiss = { playlistSong = null },
-                    onAdd = { playlist ->
-                        viewModel.addToPlaylist(playlist.id, song)
-                        playlistSong = null
-                    },
-                    onCreateAndAdd = { name ->
-                        viewModel.createPlaylistAndAdd(name, song)
-                        playlistSong = null
-                    }
+                CapsuleDock(
+                    selected = tab,
+                    onSelect = selectTab,
+                    backdrop = backdrop,
+                    surfaceColor = colors.surface,
+                    itemColor = colors.labelPrimary,
+                    mutedColor = colors.labelSecondary
                 )
             }
+        }
+
+        playlistSong?.let { song ->
+            AddToPlaylistSheet(
+                song = song,
+                playlists = playlists,
+                onDismiss = { playlistSong = null },
+                onAdd = { playlist ->
+                    viewModel.addToPlaylist(playlist.id, song)
+                    playlistSong = null
+                },
+                onCreateAndAdd = { name ->
+                    viewModel.createPlaylistAndAdd(name, song)
+                    playlistSong = null
+                }
+            )
         }
     }
 }
@@ -1121,17 +1164,19 @@ private fun CouiSettings(
                     item {
                         CouiSwitchPreference(
                             checked = liquidGlass,
+                            enabled = isGlassRuntimeSupported(),
                             onCheckedChange = { viewModel.setLiquidGlass(it) },
                             title = "悬浮底栏液态玻璃",
-                            summary = "悬浮底栏与顶栏的液态玻璃材质：Android 13+ 实时折射、色散与模糊，Android 12 模糊，更低版本半透明降级"
+                            summary = "只改变悬浮底栏与顶栏的材质：Android 13+ 用 COUI 原生模糊，其余版本纯色降级；不改变页面背景、卡片与配色"
                         )
                     }
                     item {
                         CouiSwitchPreference(
-                            checked = capsuleDock,
+                            checked = true,
+                            enabled = false,
                             onCheckedChange = { viewModel.setCapsuleDock(it) },
                             title = "悬浮底栏",
-                            summary = "底栏变为悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏"
+                            summary = "COUI 的底部导航固定使用悬浮胶囊样式"
                         )
                     }
                 }

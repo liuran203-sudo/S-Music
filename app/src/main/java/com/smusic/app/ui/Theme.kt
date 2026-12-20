@@ -6,8 +6,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -17,13 +15,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.materialkolor.PaletteStyle
+import com.materialkolor.material3.rememberDynamicColorScheme
 import com.smusic.app.data.UiStyle
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as CouiColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -267,36 +267,28 @@ private fun couiPalette(dark: Boolean): AppPalette = if (dark) AppPalette(
     glass = false
 )
 
-// ── 液态玻璃（可叠加在所有风格上的材质开关） ──────────────
-// 开关只改变“材质”，不篡改配色：浅色主题叠亮玻璃、深色主题叠暗玻璃，由 LiquidGlass.kt 实时采样背景做折射。
-
-private fun AppPalette.withGlass(): AppPalette {
-    if (glass) return this
-    return copy(glass = true)
-}
+// ── 液态玻璃开关只改“材质”，不篡改配色与背景 ──────────────
+// 与 legado 一致：玻璃只作用在悬浮底栏 / 顶栏这两块材质上，页面背景、卡片、配色一律保持原样。
 
 val UiStyle.palette: AppPalette
-    get() {
-        val base = when (this) {
-            UiStyle.MATERIAL -> ThemeState.materialScheme?.let { paletteFromScheme(it) }
-                ?: materialBaseline(ThemeState.materialDark)
-            UiStyle.MIUIX -> miuixPalette(ThemeState.systemDark)
-            UiStyle.COUI -> couiPalette(ThemeState.systemDark)
-        }
-        return if (ThemeState.liquidGlass) base.withGlass() else base
+    get() = when (this) {
+        UiStyle.MATERIAL -> ThemeState.materialScheme?.let { paletteFromScheme(it) }
+            ?: materialBaseline(ThemeState.materialDark)
+        UiStyle.MIUIX -> miuixPalette(ThemeState.systemDark)
+        UiStyle.COUI -> couiPalette(ThemeState.systemDark)
     }
 
 /** 当前皮肤状态：由 MainActivity 在组合之外写入，颜色 getter 读取它实现全局换肤。 */
 object ThemeState {
     var style: UiStyle by mutableStateOf(UiStyle.MATERIAL)
 
-    /** 液态玻璃开关（独立于界面风格）。 */
+    /** 液态玻璃开关（独立于界面风格，只作用于悬浮底栏与顶栏材质）。 */
     var liquidGlass: Boolean by mutableStateOf(false)
 
-    /** 胶囊模式：底栏变为悬浮胶囊。 */
+    /** 胶囊模式：底栏变为悬浮胶囊（COUI 固定开启）。 */
     var capsuleDock: Boolean by mutableStateOf(true)
 
-    /** Material 3 动态取色结果（Android 12+ 跟随壁纸），由 SMusicTheme 在 SideEffect 中写入。 */
+    /** Material 3 动态取色结果（MaterialKolor 以壁纸主色为种子生成 Monet 调色板）。 */
     var materialScheme: ColorScheme? by mutableStateOf(null)
 
     /** 兜底用的系统深浅色状态（Android 12 以下无动态取色）。 */
@@ -311,9 +303,11 @@ val CurrentPalette: AppPalette get() = ThemeState.style.palette
 val IsLightTheme: Boolean get() = ThemeState.style.palette.isLight
 val IsMaterialStyle: Boolean get() = ThemeState.style == UiStyle.MATERIAL
 val IsGlassStyle: Boolean get() = ThemeState.liquidGlass
-/** 液态玻璃材质开关（真实材质渲染仅在开关开启时启用）。 */
+/** 液态玻璃材质开关（真实材质渲染仅在开关开启且系统支持时启用，只作用于悬浮底栏 / 顶栏）。 */
 val IsGlassEnabled: Boolean get() = ThemeState.liquidGlass
 val IsCapsuleDock: Boolean get() = ThemeState.capsuleDock
+/** 悬浮底栏是否启用：COUI 固定悬浮（与 legado 的 ThemeResolver 一致），其余引擎跟随开关。 */
+val IsFloatingDock: Boolean get() = ThemeState.capsuleDock || ThemeState.style == UiStyle.COUI
 val IsMiuixStyle: Boolean get() = ThemeState.style == UiStyle.MIUIX
 val IsCouiStyle: Boolean get() = ThemeState.style == UiStyle.COUI
 
@@ -436,10 +430,10 @@ private fun appTypography(style: UiStyle): Typography {
 
 /**
  * 全局主题：
- * - Material 3：MaterialTheme + 动态取色（仅 Material 界面且未开启玻璃时）；
+ * - Material 3：MaterialTheme + MaterialKolor 动态取色（Monet 调色板，始终生效，与玻璃开关无关）；
  * - Miuix：叠加真实的 [MiuixTheme]，MiuixApp.kt 整套界面全部由 Miuix 组件搭建；
  * - COUI：叠加真实的 [COUITheme]，CouiApp.kt 整套界面全部由 COUI 组件搭建；
- * - 液态玻璃：独立材质开关，开启时在任意界面之上叠加 [liquidGlassSurface]。
+ * - 液态玻璃：独立材质开关，只影响悬浮底栏 / 顶栏的材质绘制（见 LiquidGlass.kt），不改变页面背景与配色。
  */
 @Composable
 fun SMusicTheme(
@@ -449,17 +443,24 @@ fun SMusicTheme(
     content: @Composable () -> Unit
 ) {
     val dark = isSystemInDarkTheme()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val glass = liquidGlass
-    val materialScheme: ColorScheme? = if (style == UiStyle.MATERIAL && !glass) {
-        remember(dark) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } else {
-                null
-            }
+    // Material 3 动态取色：Android 12+ 取系统壁纸主色作为种子，交给 MaterialKolor 生成完整 Monet 调色板；
+    // 低版本或取色失败时退回品牌蓝种子。始终生效，不会因为开启液态玻璃而丢失动态取色。
+    val seedColor = remember(dark, resources) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { Color(resources.getColor(android.R.color.system_accent1_500, null)) }
+                .getOrDefault(Color(0xFF0A84FF))
+        } else {
+            Color(0xFF0A84FF)
         }
-    } else null
+    }
+    val materialScheme: ColorScheme = rememberDynamicColorScheme(
+        seedColor = seedColor,
+        isDark = dark,
+        isAmoled = false,
+        style = PaletteStyle.TonalSpot
+    )
     SideEffect {
         ThemeState.systemDark = dark
         ThemeState.liquidGlass = glass
@@ -468,8 +469,7 @@ fun SMusicTheme(
         ThemeState.materialDark = dark
     }
     val p = when (style) {
-        UiStyle.MATERIAL -> (materialScheme?.let { paletteFromScheme(it) } ?: materialBaseline(dark))
-            .let { if (glass) it.withGlass() else it }
+        UiStyle.MATERIAL -> paletteFromScheme(materialScheme)
         else -> style.palette
     }
     val miuixController = remember(dark) {
@@ -485,7 +485,7 @@ fun SMusicTheme(
         )
     }
     MaterialTheme(
-        colorScheme = if (style == UiStyle.MATERIAL && !glass) materialScheme ?: colorSchemeFor(p) else colorSchemeFor(p),
+        colorScheme = if (style == UiStyle.MATERIAL) materialScheme else colorSchemeFor(p),
         typography = appTypography(style)
     ) {
         when (style) {

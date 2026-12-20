@@ -71,7 +71,7 @@ import com.smusic.app.data.Quality
 import com.smusic.app.data.Song
 import com.smusic.app.player.PlayerUiState
 
-const val APP_VERSION = "v3.9-beta"
+const val APP_VERSION = "v3.10-beta"
 const val LOCAL_SOURCE = "local"
 
 enum class MainTab(val key: String, val label: String, val subtitle: String, val icon: ImageVector) {
@@ -200,24 +200,20 @@ fun qualityShortLabel(key: String): String = Quality.of(key)?.let {
 // ───────────────────────── 通用外观件 ─────────────────────────
 
 /**
- * 柔和的氛围背景：纯色底 + 多枚高饱和光晕，给玻璃材质提供可折射/可模糊的内容。
- * [backdrop] 不为空且开启液态玻璃时，仅把这一层（不含 UI）录制为玻璃采样源，
- * 并提高光晕饱和度与密度，让折射、色散与模糊清晰可见。
+ * 柔和的氛围背景：纯色底 + 三枚低饱和光晕，是三个界面共同的原始页面背景。
+ * 液态玻璃开关不再影响这里——玻璃只是顶栏 / 悬浮底栏的材质，不换背景。
  */
 @Composable
 fun AmbientBackground(
     modifier: Modifier = Modifier,
-    backdrop: GlassBackdropState? = null,
     content: @Composable () -> Unit
 ) {
     val p = CurrentPalette
     val light = p.isLight
-    val glass = backdrop != null && IsGlassEnabled
     Box(modifier.fillMaxSize().background(p.ink)) {
         Box(
             Modifier
                 .matchParentSize()
-                .then(if (glass) Modifier.liquidBackdropSource(backdrop!!) else Modifier)
                 .drawBehind {
                     drawRect(p.ink)
                     val w = size.width
@@ -231,18 +227,9 @@ fun AmbientBackground(
                             )
                         )
                     }
-                    if (!glass) {
-                        blob(p.accent, 0.12f, 0.02f, 1.0f, if (light) 0.14f else 0.20f)
-                        blob(p.mint, 0.98f, 0.46f, 0.85f, if (light) 0.10f else 0.09f)
-                        blob(p.accent2, 0.45f, 1.0f, 0.95f, if (light) 0.08f else 0.11f)
-                    } else {
-                        val k = if (light) 1f else 1.08f
-                        blob(p.accent, 0.10f, 0.00f, 0.86f, 0.52f * k)
-                        blob(p.amber, 0.92f, 0.08f, 0.46f, 0.24f * k)
-                        blob(p.mint, 1.02f, 0.44f, 0.74f, 0.38f * k)
-                        blob(p.accent2, 0.38f, 1.02f, 0.88f, 0.40f * k)
-                        blob(p.accent, 0.02f, 0.74f, 0.56f, 0.30f * k)
-                    }
+                    blob(p.accent, 0.12f, 0.02f, 1.0f, if (light) 0.14f else 0.20f)
+                    blob(p.mint, 0.98f, 0.46f, 0.85f, if (light) 0.10f else 0.09f)
+                    blob(p.accent2, 0.45f, 1.0f, 0.95f, if (light) 0.08f else 0.11f)
                 }
         )
         content()
@@ -250,7 +237,7 @@ fun AmbientBackground(
 }
 
 /**
- * 通用卡片表面：开启液态玻璃时走 [liquidGlassSurface]，否则为纯色卡片。
+ * 通用卡片表面：纯色卡片（液态玻璃不再把卡片变成玻璃）。
  */
 @Composable
 fun Modifier.surfaceCard(
@@ -258,9 +245,6 @@ fun Modifier.surfaceCard(
     elevation: Dp = 0.dp,
     alpha: Float = 1f
 ): Modifier {
-    if (IsGlassEnabled && LocalGlassBackdrop.current != null) {
-        return this.liquidGlassSurface(shape, alpha = alpha, elevation = elevation)
-    }
     val p = CurrentPalette
     return this
         .then(
@@ -273,11 +257,7 @@ fun Modifier.surfaceCard(
             } else Modifier
         )
         .clip(shape)
-        .background(if (p.glass) p.surface1.copy(alpha = 0.72f * alpha) else p.surface1, shape)
-        .then(
-            if (p.glass) Modifier.border(1.dp, Color.White.copy(alpha = if (p.isLight) 0.5f else 0.12f), shape)
-            else Modifier
-        )
+        .background(p.surface1.copy(alpha = alpha), shape)
 }
 
 @Composable

@@ -132,13 +132,10 @@ fun PlayerScreen(
     val density = LocalDensity.current
     val isFavorite = favorites.any { it.id == song.id }
     val lines = remember(lyricState.info, lyricState.songId) { LyricParser.parse(lyricState.info) }
-    val glass = IsGlassEnabled
-    val backdrop = rememberGlassBackdropState(blurRadius = 20.dp, saturation = 1.45f)
-    val glassLight = rememberGlassLightState()
+    val glassBackdrop = rememberPlayerGlassBackdrop(Color(0xFF0A0A0C))
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop, LocalGlassLight provides glassLight) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -150,7 +147,7 @@ fun PlayerScreen(
             .background(Color(0xFF0A0A0C))
     ) {
         // ── 氛围背景：模糊封面 + 深色渐隐 ──
-        AppleAmbientBackdrop(song = song, backdrop = backdrop)
+        AppleAmbientBackdrop(song = song, backdrop = glassBackdrop)
 
         Column(
             modifier = Modifier
@@ -362,7 +359,12 @@ fun PlayerScreen(
                     .padding(top = 14.dp, bottom = 6.dp)
                     .height(58.dp)
                     .then(
-                        if (glass) Modifier.liquidGlassSurface(dockShape, elevation = 12.dp)
+                        if (glassBackdrop != null) Modifier.playerGlassPanel(
+                            backdrop = glassBackdrop,
+                            shape = dockShape,
+                            tint = Color.White.copy(alpha = 0.11f),
+                            elevation = 12.dp
+                        )
                         else Modifier.clip(dockShape).background(Color.White.copy(alpha = 0.11f))
                     )
                     .padding(horizontal = 6.dp),
@@ -505,18 +507,17 @@ fun PlayerScreen(
             }
         }
     }
-    }
 }
 
 // ───────────────────────── 背景 ─────────────────────────
 
 @Composable
-private fun AppleAmbientBackdrop(song: Song, backdrop: GlassBackdropState) {
+private fun AppleAmbientBackdrop(song: Song, backdrop: AppGlassBackdrop?) {
     val img = song.img
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (IsGlassEnabled) Modifier.liquidBackdropSource(backdrop) else Modifier)
+            .then(Modifier.glassBackdropSource(backdrop))
             .background(
                 Brush.verticalGradient(
                     listOf(Color(0xFF2A2A33), Color(0xFF141418), Color(0xFF08080A))

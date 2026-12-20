@@ -142,22 +142,15 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
         else -> null
     }
 
-    val source = rememberBackdropSource()
-    val backdrop = rememberGlassBackdropState()
-    val glassLight = rememberGlassLightState()
+    val backdrop = rememberGlassBackdrop(Ink)
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val topPad = statusTop + 76.dp
     val bottomPad = 154.dp
 
-    CompositionLocalProvider(
-        LocalGlassBackdrop provides backdrop,
-        LocalBackdropSource provides source,
-        LocalGlassLight provides glassLight
-    ) {
-        Box(Modifier.fillMaxSize().background(Ink)) {
-            // 整页（背景 + 内容）录制成内容采样源，供顶栏 / 底栏浮层模糊采样
-            Box(Modifier.fillMaxSize().backdropSource(source)) {
-                AmbientBackground(backdrop = backdrop) {
+    Box(Modifier.fillMaxSize().background(Ink)) {
+        // 整页（原始背景 + 页面内容）录制成玻璃采样源，供顶栏 / 悬浮底栏的材质实时采样
+        Box(Modifier.fillMaxSize().glassBackdropSource(backdrop)) {
+            AmbientBackground {
                     if (searchOpen) {
                         HomeSearchPage(
                             viewModel = viewModel,
@@ -241,13 +234,15 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                 }
             }
 
-            // 顶栏浮层：盖在内容之上，采样内容层做渐进模糊（内容仍透出）
+            // 顶栏浮层：采样页面内容做玻璃材质（未开启玻璃时为原纯色底）
             GlassPageHeader(
                 title = title,
                 subtitle = subtitle,
                 onBack = onBack,
                 modifier = Modifier.align(Alignment.TopCenter),
-                onSearch = if (!searchOpen) openSearch else null
+                onSearch = if (!searchOpen) openSearch else null,
+                backdrop = backdrop,
+                tint = Ink
             )
 
             // 底栏浮层：迷你播放条 + 悬浮底栏 / 通栏底栏
@@ -262,11 +257,11 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                         )
                     }
                 }
-                if (IsCapsuleDock) {
-                    CapsuleDock(selected = tab, onSelect = selectTab)
+                if (IsFloatingDock) {
+                    CapsuleDock(selected = tab, onSelect = selectTab, backdrop = backdrop)
                 } else {
                     NavigationBar(
-                        containerColor = if (IsGlassEnabled) Color.Transparent else Surface1,
+                        containerColor = Surface1,
                         tonalElevation = 0.dp,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
@@ -323,7 +318,6 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                     }
                 )
             }
-        }
     }
 }
 
@@ -965,6 +959,7 @@ private fun AppearancePage(viewModel: AppViewModel) {
         }
         item {
             MSection("悬浮底栏") {
+                val coui = style == UiStyle.COUI
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -973,14 +968,19 @@ private fun AppearancePage(viewModel: AppViewModel) {
                         Text("悬浮底栏", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "底栏变为悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
+                            if (coui) "COUI 的底部导航固定使用悬浮胶囊样式"
+                            else "底栏变为悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
                             color = TextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    Switch(checked = capsuleDock, onCheckedChange = { viewModel.setCapsuleDock(it) })
+                    Switch(
+                        checked = coui || capsuleDock,
+                        enabled = !coui,
+                        onCheckedChange = { viewModel.setCapsuleDock(it) }
+                    )
                 }
                 MDivider()
                 Row(
@@ -991,14 +991,18 @@ private fun AppearancePage(viewModel: AppViewModel) {
                         Text("悬浮底栏液态玻璃", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "悬浮底栏与顶栏的液态玻璃材质：Android 13+ 实时折射、色散与模糊，Android 12 模糊，更低版本半透明降级",
+                            "只改变悬浮底栏与顶栏的材质：Android 13+ 实时模糊与折射（Material 用 AndroidLiquidGlass，Miuix / COUI 用组件库原生模糊），其余版本纯色降级；不改变页面背景、卡片与配色",
                             color = TextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    Switch(checked = liquidGlass, onCheckedChange = { viewModel.setLiquidGlass(it) })
+                    Switch(
+                        checked = liquidGlass,
+                        enabled = isGlassRuntimeSupported(),
+                        onCheckedChange = { viewModel.setLiquidGlass(it) }
+                    )
                 }
             }
         }

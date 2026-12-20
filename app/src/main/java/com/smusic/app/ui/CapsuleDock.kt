@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -43,8 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -53,13 +52,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.capsule.ContinuousCapsule
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.round
 
 /**
- * 悬浮在内容之上的页头：不占布局、不遮挡内容，液态玻璃开启时对下方内容做多层渐进模糊，
- * 内容从页头后面滚过时仍能透出来（模糊显示而不是盖住）；关闭玻璃时为纯色底避免文字重叠。
+ * 悬浮页头（Material 界面用）：沿用原来的大标题布局，
+ * 只是把背景从纯色换成官方玻璃材质（采样下方页面内容做渐进模糊），关闭玻璃时仍是原来的纯色底。
  */
 @Composable
 fun GlassPageHeader(
@@ -69,25 +69,18 @@ fun GlassPageHeader(
     modifier: Modifier = Modifier,
     titleColor: Color = TextPrimary,
     subtitleColor: Color = TextSecondary,
-    onSearch: (() -> Unit)? = null
+    onSearch: (() -> Unit)? = null,
+    backdrop: AppGlassBackdrop? = LocalGlassBackdrop.current,
+    tint: Color = Ink
 ) {
-    val source = LocalBackdropSource.current ?: LocalGlassBackdrop.current?.source
-    val light = IsLightTheme
     Box(
         modifier
             .fillMaxWidth()
             .then(
-                if (IsGlassEnabled && source != null) {
-                    Modifier.gradualBlur(
-                        source = source,
-                        edge = BlurEdge.TOP,
-                        strength = 24.dp,
-                        layers = 5,
-                        tint = if (light) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.30f),
-                        solid = 52.dp
-                    )
+                if (backdrop != null) {
+                    Modifier.glassTopBarBackground(backdrop, tint = tint.copy(alpha = 0.55f))
                 } else {
-                    Modifier.background(CurrentPalette.ink.copy(alpha = 0.96f))
+                    Modifier.background(tint.copy(alpha = 0.96f))
                 }
             )
     ) {
@@ -156,29 +149,45 @@ fun GlassPageHeader(
 }
 
 /**
- * 悬浮底栏（悬浮底栏开关开启时使用），按 olbyine LiquidTabBar 实现：
- * 64dp 玻璃胶囊，指示胶囊弹簧跟随；点按、左右拖动（rubberband 回弹）、松手惯性甩动；
- * 液态玻璃开启时采样下方内容层做折射 + 色散 + 模糊，内容透过底栏显示而不是被盖住。
+ * 悬浮胶囊底栏 v3.10 —— 按 legado FloatingBottomBar 重写：
+ *
+ * - 高度 64dp，Material 用 Kyant0 的 ContinuousCapsule 连续胶囊，Miuix / COUI 用圆角 50% 胶囊；
+ * - 液态玻璃开启时由各引擎官方库绘制：Material = vibrancy + blur + lens + 高光/阴影，
+ *   Miuix = blur + 胶囊透镜 AGSL + 描边，COUI = 提饱和 + blur；关闭时为带阴影的纯色胶囊；
+ * - 指示胶囊弹簧跟随，支持点按、左右拖动（rubberband 回弹）与松手惯性甩动，按压时图标放大；
+ * - 只改变底栏本身，不改页面背景与卡片。
  */
 @Composable
 fun CapsuleDock(
     selected: MainTab,
     onSelect: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
+    backdrop: AppGlassBackdrop? = LocalGlassBackdrop.current,
     accent: Color = Coral,
     onAccent: Color = OnAccent,
     surfaceColor: Color = Surface1,
     itemColor: Color = TextPrimary,
-    mutedColor: Color = TextSecondary,
-    glass: Boolean = IsGlassEnabled
+    mutedColor: Color = TextSecondary
 ) {
     val tabs = MainTab.entries
     val n = tabs.size
     val selectedIndex = tabs.indexOf(selected).coerceAtLeast(0)
     val light = IsLightTheme
-    val source = LocalBackdropSource.current ?: LocalGlassBackdrop.current?.source
-    val useGlass = glass && IsGlassEnabled && source != null
+    val engine = CurrentGlassEngine
     val scope = rememberCoroutineScope()
+    val glass = backdrop != null
+    val capsuleShape: Shape = if (engine == GlassEngine.MATERIAL) ContinuousCapsule else RoundedCornerShape(50)
+    val containerColor = when {
+        !glass -> surfaceColor
+        engine == GlassEngine.MATERIAL -> surfaceColor.copy(alpha = 0.62f)
+        engine == GlassEngine.MIUIX -> surfaceColor.copy(alpha = 0.66f)
+        else -> surfaceColor.copy(alpha = 0.74f)
+    }
+    val indicatorColor = when {
+        engine == GlassEngine.COUI -> Color.Transparent
+        light -> Color.Black.copy(alpha = 0.10f)
+        else -> Color.White.copy(alpha = 0.10f)
+    }
 
     Box(
         modifier
@@ -196,7 +205,6 @@ fun CapsuleDock(
             val indicatorX = remember(cellPx) { Animatable(selectedIndex * cellPx) }
             val press = remember { Animatable(0f) }
             var dragging by remember { mutableStateOf(false) }
-            val dockShape = RoundedCornerShape(32.dp)
 
             LaunchedEffect(selectedIndex, cellPx) {
                 if (!dragging) {
@@ -207,43 +215,33 @@ fun CapsuleDock(
                 }
             }
 
-            val dockModifier = if (useGlass) {
-                Modifier.glass(
-                    source = source,
-                    style = GlassStyle(
-                        cornerRadius = 32.dp,
-                        blur = 9.dp,
-                        tint = if (light) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.16f),
-                        saturation = 1.55f,
-                        lens = true,
-                        refractionHeight = 24.dp,
-                        refractionAmount = 24.dp,
-                        dispersion = true,
-                        highlight = Color.White.copy(alpha = if (light) 0.78f else 0.52f),
-                        shadow = 14.dp,
-                        fallback = surfaceColor,
-                        tintFalloff = true
-                    )
+            val dockModifier = if (backdrop != null) {
+                Modifier.capsuleGlass(
+                    backdrop = backdrop,
+                    tint = containerColor,
+                    shape = capsuleShape,
+                    blurRadius = 12.dp,
+                    lensRadius = 10.dp
                 )
             } else {
                 Modifier
                     .shadow(
-                        14.dp, dockShape, clip = false,
+                        4.dp, capsuleShape, clip = false,
                         ambientColor = Color.Black.copy(alpha = if (light) 0.14f else 0.40f),
                         spotColor = Color.Black.copy(alpha = if (light) 0.12f else 0.36f)
                     )
-                    .clip(dockShape)
-                    .background(surfaceColor)
-                    .border(
-                        1.dp,
-                        if (light) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.12f),
-                        dockShape
-                    )
+                    .clip(capsuleShape)
+                    .background(containerColor, capsuleShape)
             }
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer {
+                        val p = press.value
+                        scaleX = 1f + 0.03f * p
+                        scaleY = 1f + 0.03f * p
+                    }
                     .then(dockModifier)
                     .pointerInput(n, cellPx) {
                         awaitEachGesture {
@@ -293,34 +291,19 @@ fun CapsuleDock(
                         }
                     }
             ) {
-                Box(
-                    modifier = Modifier
-                        .width(cellDp)
-                        .fillMaxHeight()
-                        .graphicsLayer {
-                            translationX = indicatorX.value
-                            val p = press.value
-                            scaleX = 1f + 0.06f * p
-                            scaleY = 1f + 0.06f * p
-                        }
-                        .padding(horizontal = 4.dp, vertical = 7.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    accent.copy(alpha = 0.32f),
-                                    accent.copy(alpha = 0.14f)
-                                )
-                            )
-                        )
-                        .border(
-                            1.dp,
-                            if (useGlass) Color.White.copy(alpha = 0.38f) else accent.copy(alpha = 0.30f),
-                            RoundedCornerShape(50)
-                        )
-                )
+                if (indicatorColor.alpha > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .width(cellDp)
+                            .fillMaxHeight()
+                            .graphicsLayer { translationX = indicatorX.value }
+                            .padding(horizontal = 4.dp, vertical = 6.dp)
+                            .clip(capsuleShape)
+                            .background(indicatorColor, capsuleShape)
+                    )
+                }
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.forEach { item ->

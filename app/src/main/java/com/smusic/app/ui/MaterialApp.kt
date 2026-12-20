@@ -101,7 +101,7 @@ private fun MChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .clip(RoundedCornerShape(50))
             .background(
                 if (selected) Brush.horizontalGradient(listOf(Coral, CoralGradient.last()))
-                else SolidColor(if (IsGlassEnabled && LocalGlassBackdrop.current != null) Color.Transparent else Surface2)
+                else SolidColor(Surface2)
             )
             .then(if (selected) Modifier else Modifier.surfaceCard(RoundedCornerShape(50)))
             .clickable(onClick = onClick)
@@ -728,14 +728,18 @@ internal fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit
                         Text("悬浮底栏液态玻璃", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "悬浮底栏与顶栏的液态玻璃材质：Android 13+ 实时折射、色散与模糊，Android 12 模糊，更低版本半透明降级",
+                            "只改变悬浮底栏与顶栏的材质：Android 13+ 实时模糊与折射（Material 用 AndroidLiquidGlass，Miuix / COUI 用组件库原生模糊），其余版本纯色降级；不改变页面背景、卡片与配色",
                             color = TextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    Switch(checked = liquidGlass, onCheckedChange = { viewModel.setLiquidGlass(it) })
+                    Switch(
+                        checked = liquidGlass,
+                        enabled = isGlassRuntimeSupported(),
+                        onCheckedChange = { viewModel.setLiquidGlass(it) }
+                    )
                 }
                 MDivider()
                 Row(
@@ -746,14 +750,19 @@ internal fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit
                         Text("悬浮底栏", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "底栏变为悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
+                            if (style == UiStyle.COUI) "COUI 的底部导航固定使用悬浮胶囊样式"
+                            else "底栏变为悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
                             color = TextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    Switch(checked = capsuleDock, onCheckedChange = { viewModel.setCapsuleDock(it) })
+                    Switch(
+                        checked = style == UiStyle.COUI || capsuleDock,
+                        enabled = style != UiStyle.COUI,
+                        onCheckedChange = { viewModel.setCapsuleDock(it) }
+                    )
                 }
             }
         }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -156,21 +157,26 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
     }
 
     val colors = MiuixTheme.colorScheme
-    val glass = IsGlassEnabled
-    val backdrop = rememberGlassBackdropState()
-    val glassLight = rememberGlassLightState()
+    val floating = IsFloatingDock
+    val backdrop = rememberGlassBackdrop(colors.surface)
     val scrollBehavior = MiuixScrollBehavior()
     val listScroll = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+    val hasMiniPlayer = playerState.currentSong != null
+    // 悬浮底栏模式下为底部浮层（迷你播放条 + 胶囊底栏）预留的占位高度
+    val bottomReserve = 76.dp + if (hasMiniPlayer) 70.dp else 0.dp
 
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop, LocalGlassLight provides glassLight) {
-        Box(Modifier.fillMaxSize().background(colors.surface)) {
-                AmbientBackground(backdrop = backdrop) {
-                    MiuixScaffold(
-                        modifier = Modifier.fillMaxSize(),
-                        containerColor = if (glass) Color.Transparent else colors.surface,
-                        topBar = {
-                            // 按 legado 的 Miuix 实现：使用原生 MiuixTopAppBar，不叠加自绘风格
-                            MiuixTopAppBar(
+    Box(Modifier.fillMaxSize().background(colors.surface)) {
+        MiuixScaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = colors.surface,
+            topBar = {
+                // 按 legado 的 Miuix 实现：原生 MiuixTopAppBar 不变，玻璃开启时只在后面加渐进模糊采样层
+                MiuixBlurredTopBar(
+                    backdrop = backdrop,
+                    tint = colors.surface,
+                    scrollBehavior = scrollBehavior
+                ) {
+                    MiuixTopAppBar(
                                 title = title,
                                 subtitle = subtitle,
                                 scrollBehavior = scrollBehavior,
@@ -190,33 +196,45 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                                     Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
                                 }
                             )
-                        },
-                        bottomBar = {
-                            // 按 legado 的 Miuix 实现：原生 MiuixNavigationBar
-                            Column {
-                                if (playerState.currentSong != null) {
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                                        MiuixMiniPlayer(
-                                            state = playerState,
-                                            onOpen = onOpenPlayer,
-                                            onToggle = { viewModel.togglePlayPause() },
-                                            onNext = { viewModel.next() }
-                                        )
-                                    }
-                                }
-                                MiuixNavigationBar(color = colors.surface) {
-                                    MainTab.entries.forEach { item ->
-                                        MiuixNavigationBarItem(
-                                            selected = item == tab,
-                                            onClick = { selectTab(item) },
-                                            icon = item.icon,
-                                            label = item.label
-                                        )
-                                    }
-                                }
+                }
+            },
+            bottomBar = {
+                if (!floating) {
+                    // 按 legado 的 Miuix 实现：原生 MiuixNavigationBar
+                    Column {
+                        if (hasMiniPlayer) {
+                            Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                                MiuixMiniPlayer(
+                                    state = playerState,
+                                    onOpen = onOpenPlayer,
+                                    onToggle = { viewModel.togglePlayPause() },
+                                    onNext = { viewModel.next() }
+                                )
                             }
                         }
-                    ) { padding ->
+                        MiuixNavigationBar(color = colors.surface) {
+                            MainTab.entries.forEach { item ->
+                                MiuixNavigationBarItem(
+                                    selected = item == tab,
+                                    onClick = { selectTab(item) },
+                                    icon = item.icon,
+                                    label = item.label
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // 悬浮底栏模式下底栏由浮层绘制，这里只预留等高占位，内容不会被遮挡
+                    Column {
+                        Spacer(Modifier.navigationBarsPadding())
+                        Spacer(Modifier.height(bottomReserve))
+                    }
+                }
+            }
+        ) { padding ->
+            Box(Modifier.fillMaxSize()) {
+                // 页面内容录制成玻璃采样源（背景色即 Miuix 原生 surface），供顶栏 / 悬浮底栏实时采样
+                Box(Modifier.fillMaxSize().glassBackdropSource(backdrop)) {
                         Box(
                             Modifier
                                 .fillMaxSize()
@@ -289,48 +307,71 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                                         onOpenAbout = { minePage = "about" }
                                     )
                                 }
-                            }
+                        }
+                }
+            }
+                // Miuix 底部弹层：歌曲菜单（位于采样源之外，避免玻璃采样自引用）
+                if (menuSong != null) {
+                    val song = menuSong!!
+                    MiuixSongSheet(
+                        song = song,
+                        isFavorite = favorites.any { it.id == song.id },
+                        onDismiss = { menuSong = null },
+                        onPlay = {
+                            menuSong = null
+                            onPlay(listOf(song), 0)
+                        },
+                        onToggleFavorite = {
+                            viewModel.toggleFavorite(song)
+                            menuSong = null
+                        },
+                        onAddToPlaylist = {
+                            menuSong = null
+                            playlistSong = song
+                        }
+                    )
+                }
+            }
+        }
 
-                    // Miuix 底部弹层：歌曲菜单（必须位于 Scaffold 弹层宿主内，这里用独立 Overlay）
-                    if (menuSong != null) {
-                        val song = menuSong!!
-                        MiuixSongSheet(
-                            song = song,
-                            isFavorite = favorites.any { it.id == song.id },
-                            onDismiss = { menuSong = null },
-                            onPlay = {
-                                menuSong = null
-                                onPlay(listOf(song), 0)
-                            },
-                            onToggleFavorite = {
-                                viewModel.toggleFavorite(song)
-                                menuSong = null
-                            },
-                            onAddToPlaylist = {
-                                menuSong = null
-                                playlistSong = song
-                            }
+        // 底部浮层：迷你播放条 + 悬浮胶囊底栏（盖在预留的底部区域上，不改页面背景）
+        if (floating) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                if (hasMiniPlayer) {
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        MiuixMiniPlayer(
+                            state = playerState,
+                            onOpen = onOpenPlayer,
+                            onToggle = { viewModel.togglePlayPause() },
+                            onNext = { viewModel.next() }
                         )
                     }
-                        }
-                    }
                 }
-
-            playlistSong?.let { song ->
-                AddToPlaylistSheet(
-                    song = song,
-                    playlists = playlists,
-                    onDismiss = { playlistSong = null },
-                    onAdd = { playlist ->
-                        viewModel.addToPlaylist(playlist.id, song)
-                        playlistSong = null
-                    },
-                    onCreateAndAdd = { name ->
-                        viewModel.createPlaylistAndAdd(name, song)
-                        playlistSong = null
-                    }
+                CapsuleDock(
+                    selected = tab,
+                    onSelect = selectTab,
+                    backdrop = backdrop,
+                    surfaceColor = colors.surface,
+                    itemColor = colors.onSurface,
+                    mutedColor = colors.onSurfaceVariantSummary
                 )
             }
+        }
+
+        playlistSong?.let { song ->
+            AddToPlaylistSheet(
+                song = song,
+                playlists = playlists,
+                onDismiss = { playlistSong = null },
+                onAdd = { playlist ->
+                    viewModel.addToPlaylist(playlist.id, song)
+                    playlistSong = null
+                },
+                onCreateAndAdd = { name ->
+                    viewModel.createPlaylistAndAdd(name, song)
+                    playlistSong = null
+                }
+            )
         }
     }
 }
@@ -1076,14 +1117,17 @@ private fun MiuixSettings(
         MiuixSection("材质") {
             MiuixSwitchPreference(
                 title = "悬浮底栏液态玻璃",
-                summary = "悬浮底栏与顶栏的液态玻璃材质：Android 13+ 实时折射、色散与模糊，Android 12 模糊，更低版本半透明降级",
+                summary = "只改变悬浮底栏与顶栏的材质：Android 13+ 用 Miuix 原生模糊 + 胶囊透镜，其余版本纯色降级；不改变页面背景、卡片与配色",
                 checked = liquidGlass,
+                enabled = isGlassRuntimeSupported(),
                 onCheckedChange = { viewModel.setLiquidGlass(it) }
             )
             MiuixSwitchPreference(
                 title = "悬浮底栏",
-                summary = "底栏变为悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
-                checked = capsuleDock,
+                summary = if (style == UiStyle.COUI) "COUI 的底部导航固定使用悬浮胶囊样式"
+                else "底栏变为悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
+                checked = style == UiStyle.COUI || capsuleDock,
+                enabled = style != UiStyle.COUI,
                 onCheckedChange = { viewModel.setCapsuleDock(it) }
             )
         }

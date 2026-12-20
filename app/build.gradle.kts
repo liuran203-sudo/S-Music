@@ -16,8 +16,8 @@ android {
         applicationId = "com.smusic.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "3.9-beta"
+        versionCode = 16
+        versionName = "3.10-beta"
         ndk {
             // 手机常用架构 + x86_64（用于模拟器验证）
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -86,17 +86,29 @@ dependencies {
     implementation("androidx.media3:media3-common:1.6.1")
     implementation("wang.harlon.quickjs:wrapper-android:2.4.0")
 
+    // ── 液态玻璃 / 形状 / 动态取色（按 legado-with-MD3 的依赖与写法） ──
+    // AndroidLiquidGlass（Kyant0/AndroidLiquidGlass）：vibrancy / blur / lens / Highlight / Shadow
+    implementation("io.github.kyant0:backdrop:2.0.1")
+    // Shapes（Kyant0/Shapes）：ContinuousCapsule 连续胶囊
+    implementation("io.github.kyant0:capsule:2.1.3")
+    // MaterialKolor：Material 3 动态取色（Monet 调色板生成）
+    implementation("com.materialkolor:material-kolor-material3:6.1.0")
+
     // ── 真实 UI 组件库 ──────────────────────────────────────
     // Miuix（HyperOS / 小米澎湃 OS 风格）：https://compose-miuix-ui.github.io/miuix/zh_CN/
     implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc06")
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc06")
     implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-android:0.9.5-rc06")
-    // 注：不引入 miuix-glass（其依赖的 miuix-blur minSdk=33）；液态玻璃使用自研三档降级实现，兼容 minSdk 26
+    // Miuix 原生模糊/玻璃：LayerBackdrop + progressiveTextureBlur + CapsuleLensShader（运行时按 API 33 降级）
+    implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-material-android:0.9.5-rc06")
     // COUI（ColorOS 17 风格）：https://suqi8.github.io/coui/zh_CN/
     implementation("io.github.suqi8.coui.kmp:coui-ui-android:2.3.0")
     implementation("io.github.suqi8.coui.kmp:coui-preference-android:2.3.0")
     implementation("io.github.suqi8.coui.kmp:coui-icons-android:2.3.0")
-    // 注：不引入 coui-blur-android（其 minSdk=33）；液态玻璃使用自研三档降级实现，兼容 minSdk 26
+    // COUI 原生模糊（Backdrop 采样 + 材质模糊，运行时按 API 34 降级）
+    implementation("io.github.suqi8.coui.kmp:coui-blur-android:2.3.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
