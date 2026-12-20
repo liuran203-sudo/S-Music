@@ -59,6 +59,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -69,6 +70,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -129,9 +131,11 @@ fun PlayerScreen(
     val isFavorite = favorites.any { it.id == song.id }
     val lines = remember(lyricState.info, lyricState.songId) { LyricParser.parse(lyricState.info) }
     val glass = IsGlassEnabled
+    val backdrop = rememberGlassBackdropState(blurRadius = 20.dp)
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -143,7 +147,7 @@ fun PlayerScreen(
             .background(Color(0xFF0A0A0C))
     ) {
         // ── 氛围背景：模糊封面 + 深色渐隐 ──
-        AppleAmbientBackdrop(song = song)
+        AppleAmbientBackdrop(song = song, backdrop = backdrop)
 
         Column(
             modifier = Modifier
@@ -498,16 +502,18 @@ fun PlayerScreen(
             }
         }
     }
+    }
 }
 
 // ───────────────────────── 背景 ─────────────────────────
 
 @Composable
-private fun AppleAmbientBackdrop(song: Song) {
+private fun AppleAmbientBackdrop(song: Song, backdrop: GlassBackdropState) {
     val img = song.img
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .then(if (IsGlassEnabled) Modifier.liquidBackdropSource(backdrop) else Modifier)
             .background(
                 Brush.verticalGradient(
                     listOf(Color(0xFF2A2A33), Color(0xFF141418), Color(0xFF08080A))
@@ -804,9 +810,25 @@ private fun AppleLyrics(
                 label = "lyric_alpha"
             )
             val scale by animateFloatAsState(
-                targetValue = if (active) 1f else 0.94f,
+                targetValue = when {
+                    active -> 1.04f
+                    distance == 1 -> 0.97f
+                    else -> 0.94f
+                },
                 animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
                 label = "lyric_scale"
+            )
+            // Apple Music 式递进高斯模糊：当前句锐利，越远越虚
+            val blurRadius by animateFloatAsState(
+                targetValue = when {
+                    active -> 0f
+                    distance == 1 -> 1.4f
+                    distance == 2 -> 3.0f
+                    distance == 3 -> 4.6f
+                    else -> 6.2f
+                },
+                animationSpec = tween(320),
+                label = "lyric_blur"
             )
             Column(
                 modifier = Modifier
@@ -816,23 +838,28 @@ private fun AppleLyrics(
                         scaleX = scale
                         scaleY = scale
                     }
+                    .then(
+                        if (blurRadius > 0.05f) {
+                            Modifier.blur(blurRadius.dp, BlurredEdgeTreatment.Unbounded)
+                        } else Modifier
+                    )
                     .clickable { onSeek(line.timeMs) }
             ) {
                 Text(
                     line.text,
                     color = Color.White.copy(alpha = alpha),
-                    fontSize = if (active) 25.sp else 22.sp,
-                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Bold,
-                    lineHeight = if (active) 32.sp else 29.sp,
-                    letterSpacing = (-0.2).sp
+                    fontSize = if (active) 26.sp else 23.sp,
+                    fontWeight = if (active) FontWeight.Black else FontWeight.Bold,
+                    lineHeight = if (active) 34.sp else 30.sp,
+                    letterSpacing = (-0.3).sp
                 )
                 if (line.translation.isNotBlank() && active) {
                     Spacer(Modifier.height(4.dp))
                     Text(
                         line.translation,
-                        color = Color.White.copy(alpha = 0.62f),
+                        color = Color.White.copy(alpha = 0.68f),
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         lineHeight = 21.sp
                     )
                 }

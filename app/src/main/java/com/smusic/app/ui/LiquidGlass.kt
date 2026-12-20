@@ -44,22 +44,22 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 液态玻璃材质（Liquid Glass），按系统图形能力分三档降级，参考 Mochi Compose / 阿里云开发者社区
- * 《Miuix + Mochi 液态玻璃》的“能力分级 + RuntimeShader 光学折射 + 统一材质根配置”思路：
+ * 液态玻璃材质（Liquid Glass），参考 legado-with-MD3（Haze / Mochi / kyant backdrop）与
+ * 阿里云开发者社区《Miuix + Mochi 液态玻璃》的“能力分级 + 光学折射 + 高光描边”思路：
  *
  * ┌──────────────┬──────────────────────────────────────────────────────────┐
  * │ Android 13+  │ 背景采样 → 高斯模糊 → AGSL RuntimeShader 折射：           │
  * │ (API 33+)    │ 圆角矩形 SDF 求边缘带，带内沿法线向内弯折采样（透镜边缘），│
- * │              │ R/B 通道微小色散；                                        │
+ * │              │ R/B 通道色散 + 饱和度提亮（vibrancy）+ 边缘受光提亮；     │
  * ├──────────────┼──────────────────────────────────────────────────────────┤
- * │ Android 12   │ 高斯模糊背景 + 玻璃本体 / 高光 / 描边（无折射）           │
+ * │ Android 12   │ 高斯模糊背景 + 玻璃本体 / 彩色折射光 / 高光 / 描边（无折射）│
  * │ (API 31-32)  │                                                          │
  * ├──────────────┼──────────────────────────────────────────────────────────┤
- * │ Android 8-11 │ 半透明玻璃本体 + 高光 / 描边（无模糊，保证性能与兼容）    │
+ * │ Android 8-11 │ 半透明玻璃本体 + 彩色光晕 / 高光 / 描边（无模糊）         │
  * └──────────────┴──────────────────────────────────────────────────────────┘
  *
- * 视觉上只保留中性玻璃：通透本体 + 顶部镜面高光 + 边缘细描边，不再叠加彩色染色与外发光；
- * 浅色主题为“亮玻璃”（乳白半透明 + 深色发丝边），深色主题为“暗玻璃”（烟灰半透明 + 亮边）。
+ * 采样源必须只是“氛围背景层”（[AmbientBackground] 里的彩色光晕），而不是整页 UI，
+ * 这样玻璃面板才能真正折射/模糊底下的色彩，不会出现递归采样或一片灰白。
  * 液态玻璃是独立开关（设置 → 材质 → 液态玻璃），开启后由 [IsGlassEnabled] 驱动。
  */
 private class GlassPosition {
@@ -71,13 +71,13 @@ class GlassBackdropState {
     var source: GraphicsLayer? = null
     var blurred: GraphicsLayer? = null
     var sourcePosition: Offset = Offset.Zero
-    var blurRadiusPx: Float = 60f
+    var blurRadiusPx: Float = 48f
 }
 
 val LocalGlassBackdrop = compositionLocalOf<GlassBackdropState?> { null }
 
 @Composable
-fun rememberGlassBackdropState(blurRadius: Dp = 28.dp): GlassBackdropState {
+fun rememberGlassBackdropState(blurRadius: Dp = 22.dp): GlassBackdropState {
     val source = rememberGraphicsLayer()
     val blurred = rememberGraphicsLayer()
     val state = remember { GlassBackdropState() }
@@ -128,11 +128,19 @@ uniform float uRadius;
 uniform float uRefraction;
 uniform float uAmount;
 uniform float uDispersion;
+uniform float uSaturation;
+uniform float uBrightness;
+uniform float uEdgeLight;
 
 float roundedBoxSDF(float2 p, float2 halfSize, float radius) {
     float2 q = abs(p) - (halfSize - float2(radius, radius));
     float2 outside = max(q, float2(0.0, 0.0));
     return length(outside) + min(max(q.x, q.y), 0.0) - radius;
+}
+
+float3 vib(float3 c) {
+    float lum = dot(c, float3(0.2126, 0.7152, 0.0722));
+    return mix(float3(lum, lum, lum), c, uSaturation) + uBrightness;
 }
 
 half4 main(float2 coord) {
@@ -146,17 +154,17 @@ half4 main(float2 coord) {
     float gy = roundedBoxSDF(p + float2(0.0, 1.0), halfSize, uRadius) - sdf;
     float len = max(length(float2(gx, gy)), 0.0001);
     float2 dir = float2(gx, gy) / len;
-    float bend = t * t * uAmount * band;
+    float ease = t * t * (3.0 - 2.0 * t);
+    float bend = ease * uAmount * band;
     float2 base = coord - dir * bend;
     float2 lo = float2(0.5, 0.5);
     float2 hi = uSize - float2(0.5, 0.5);
-    float2 mid2 = clamp(base, lo, hi);
-    float2 r2 = clamp(base - dir * uDispersion * t, lo, hi);
-    float2 b2 = clamp(base + dir * uDispersion * t, lo, hi);
-    half4 c = content.eval(mid2);
-    float cr = content.eval(r2).r;
-    float cb = content.eval(b2).b;
-    return half4(half(cr), c.g, half(cb), c.a);
+    half4 c = content.eval(clamp(base, lo, hi));
+    float cr = content.eval(clamp(base - dir * uDispersion * t, lo, hi)).r;
+    float cb = content.eval(clamp(base + dir * uDispersion * t, lo, hi)).b;
+    float3 rgb = vib(float3(cr, c.g, cb));
+    rgb += float3(0.92, 0.96, 1.0) * (ease * uEdgeLight);
+    return half4(half3(clamp(rgb, 0.0, 1.0)), c.a);
 }
 """
 
@@ -171,7 +179,10 @@ private class GlassLensShader {
         radiusPx: Float,
         bandPx: Float,
         amount: Float,
-        dispersionPx: Float
+        dispersionPx: Float,
+        saturation: Float,
+        brightness: Float,
+        edgeLight: Float
     ): RenderEffect? {
         if (Build.VERSION.SDK_INT < 33 || failed) return null
         val sh = shader ?: runCatching { RuntimeShader(GLASS_REFRACTION_AGSL) }
@@ -186,6 +197,9 @@ private class GlassLensShader {
             sh.setFloatUniform("uRefraction", bandPx)
             sh.setFloatUniform("uAmount", amount)
             sh.setFloatUniform("uDispersion", dispersionPx)
+            sh.setFloatUniform("uSaturation", saturation)
+            sh.setFloatUniform("uBrightness", brightness)
+            sh.setFloatUniform("uEdgeLight", edgeLight)
             RenderEffect.createRuntimeShaderEffect(sh, "content")
         }.getOrNull()
     }
@@ -194,7 +208,7 @@ private class GlassLensShader {
 /**
  * 液态玻璃面板。
  * [progressive] 为 true 时模糊从顶部到底部渐隐（顶栏用）；
- * 其余情况在 Android 13+ 叠加 AGSL 边缘折射与轻微色散。
+ * 其余情况在 Android 13+ 叠加 AGSL 边缘折射、色散、饱和度提亮与边缘受光。
  * 液态玻璃开关关闭或没有背景采样时退化为普通半透明表面。
  */
 @Composable
@@ -227,6 +241,10 @@ fun Modifier.liquidGlassSurface(
             .border(borderWidth, if (light) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.14f), shape)
     }
 
+    val palette = CurrentPalette
+    val accent = palette.accent
+    val accent2 = palette.accent2
+    val mint = palette.mint
     val positionRef = remember { GlassPosition() }
     val lens = remember { GlassLensShader() }
     val lensLayer = rememberGraphicsLayer()
@@ -275,15 +293,18 @@ fun Modifier.liquidGlassSurface(
                                 max(rr.bottomLeftCornerRadius.x, rr.bottomRightCornerRadius.x)
                             )
                         } ?: (min(size.width, size.height) * 0.5f)
-                        val bandPx = with(density) { 18.dp.toPx() }.coerceAtMost(min(size.width, size.height) * 0.40f)
-                        val dispersionPx = bandPx * 0.05f
+                        val bandPx = with(density) { 26.dp.toPx() }.coerceAtMost(min(size.width, size.height) * 0.42f)
+                        val dispersionPx = bandPx * 0.14f
                         val effect = lens.effect(
                             width = size.width,
                             height = size.height,
                             radiusPx = cornerPx.coerceAtMost(min(size.width, size.height) * 0.5f),
                             bandPx = bandPx,
-                            amount = 0.46f,
-                            dispersionPx = dispersionPx
+                            amount = 0.85f,
+                            dispersionPx = dispersionPx,
+                            saturation = if (light) 1.5f else 1.4f,
+                            brightness = if (light) 0f else 0.03f,
+                            edgeLight = if (light) 0.10f else 0.07f
                         )
                         if (effect != null) {
                             lensLayer.renderEffect = effect.asComposeRenderEffect()
@@ -305,52 +326,81 @@ fun Modifier.liquidGlassSurface(
                         translate(dx, dy) { drawLayer(blurred!!) }
                     }
                 }
-                // ① 玻璃本体：顶部略亮、底部略沉的中性半透明体
-                val boost = if (canBlur) 1f else 1.8f
-                val topAlpha = (if (light) 0.58f else 0.16f) * boost
-                val midAlpha = (if (light) 0.42f else 0.085f) * boost
-                val bottomAlpha = (if (light) 0.34f else 0.06f) * boost
+                // ① 玻璃本体：顶部略亮、底部略沉的通透体，保证底下的折射色彩能透出来
+                if (light) {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = (0.46f * alpha).coerceAtMost(0.9f)),
+                            0.40f to Color.White.copy(alpha = (0.28f * alpha).coerceAtMost(0.9f)),
+                            1f to Color.White.copy(alpha = (0.22f * alpha).coerceAtMost(0.9f))
+                        )
+                    )
+                } else {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = (0.10f * alpha).coerceAtMost(0.9f)),
+                            0.35f to Color(0xFF0E0F13).copy(alpha = (0.26f * alpha).coerceAtMost(0.9f)),
+                            1f to Color(0xFF0B0C10).copy(alpha = (0.40f * alpha).coerceAtMost(0.9f))
+                        )
+                    )
+                }
+                // ② 液态染色：左上主色 → 右下辅色的虹彩薄雾
+                val colorBoost = if (light) 0.10f else 0.16f
                 drawRect(
-                    brush = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = (topAlpha * alpha).coerceAtMost(0.92f)),
-                        0.38f to Color.White.copy(alpha = (midAlpha * alpha).coerceAtMost(0.92f)),
-                        1f to Color.White.copy(alpha = (bottomAlpha * alpha).coerceAtMost(0.92f))
+                    brush = Brush.linearGradient(
+                        0f to accent.copy(alpha = colorBoost * alpha),
+                        0.42f to Color.Transparent,
+                        0.72f to accent2.copy(alpha = colorBoost * 0.55f * alpha),
+                        1f to mint.copy(alpha = colorBoost * 0.85f * alpha),
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height)
                     )
                 )
                 if (tint != null) drawRect(color = tint)
-                // ② 镜面高光：左上角斜向柔光
+                // ③ 镜面高光：左上角斜向柔光
                 drawRect(
                     brush = Brush.linearGradient(
-                        0f to Color.White.copy(alpha = (if (light) 0.55f else 0.20f) * alpha),
-                        0.34f to Color.White.copy(alpha = 0.04f * alpha),
-                        0.55f to Color.Transparent,
+                        0f to Color.White.copy(alpha = (if (light) 0.60f else 0.30f) * alpha),
+                        0.16f to Color.White.copy(alpha = 0.14f * alpha),
+                        0.40f to Color.Transparent,
                         1f to Color.Transparent,
                         start = Offset(0f, 0f),
                         end = Offset(size.width, size.height * 0.9f)
                     )
                 )
-                // ③ 顶部内沿高光（玻璃厚度受光面）
+                // ④ 顶部内沿高光（玻璃厚度受光面）
                 drawRect(
                     brush = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = (if (light) 0.70f else 0.26f) * alpha),
-                        0.07f to Color.Transparent
+                        0f to Color.White.copy(alpha = (if (light) 0.82f else 0.40f) * alpha),
+                        0.09f to Color.Transparent
                     )
                 )
-                // ④ 底部内阴影：玻璃厚度
+                // ⑤ 底部内阴影：玻璃厚度
                 drawRect(
                     brush = Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.72f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = (if (light) 0.05f else 0.18f) * alpha)
+                        0.70f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = (if (light) 0.06f else 0.24f) * alpha)
                     )
                 )
+                // ⑥ 内圈虹彩边：主色 / 辅色在玻璃边缘的色散反光
+                val innerRim = Brush.linearGradient(
+                    0f to Color.White.copy(alpha = 0.75f * alpha),
+                    0.24f to accent.copy(alpha = 0.50f * alpha),
+                    0.48f to Color.White.copy(alpha = 0.12f * alpha),
+                    0.74f to mint.copy(alpha = 0.42f * alpha),
+                    1f to accent2.copy(alpha = 0.48f * alpha),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height)
+                )
+                drawPath(path, brush = innerRim, style = Stroke(width = 2.dp.toPx()))
             }
             drawContent()
             // 外圈描边：左上受光最亮 → 右下收敛；浅色主题右下用深色发丝线勾边
             val rim = if (light) {
                 Brush.linearGradient(
-                    0f to Color.White.copy(alpha = 0.95f * alpha),
-                    0.30f to Color.White.copy(alpha = 0.55f * alpha),
+                    0f to Color.White.copy(alpha = 0.96f * alpha),
+                    0.30f to Color.White.copy(alpha = 0.58f * alpha),
                     0.62f to Color.Black.copy(alpha = 0.05f * alpha),
                     0.86f to Color.Black.copy(alpha = 0.09f * alpha),
                     1f to Color.Black.copy(alpha = 0.14f * alpha),
@@ -359,11 +409,11 @@ fun Modifier.liquidGlassSurface(
                 )
             } else {
                 Brush.linearGradient(
-                    0f to Color.White.copy(alpha = 0.62f * alpha),
-                    0.26f to Color.White.copy(alpha = 0.20f * alpha),
+                    0f to Color.White.copy(alpha = 0.70f * alpha),
+                    0.26f to Color.White.copy(alpha = 0.24f * alpha),
                     0.58f to Color.White.copy(alpha = 0.06f * alpha),
                     0.82f to Color.White.copy(alpha = 0.16f * alpha),
-                    1f to Color.White.copy(alpha = 0.40f * alpha),
+                    1f to Color.White.copy(alpha = 0.42f * alpha),
                     start = Offset.Zero,
                     end = Offset(size.width, size.height)
                 )

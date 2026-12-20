@@ -139,12 +139,14 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
         openedPlaylist != null -> openedPlaylist.name
         tab == MainTab.MINE && minePage == "settings" -> "设置"
         tab == MainTab.MINE && minePage == "sources" -> "音源"
+        tab == MainTab.MINE && minePage == "about" -> "关于"
         else -> tab.label
     }
     val subtitle = when {
         openedPlaylist != null -> "歌单 · ${openedPlaylist.songs.size} 首"
         tab == MainTab.MINE && minePage == "settings" -> "界面、材质、解析与诊断"
         tab == MainTab.MINE && minePage == "sources" -> "落雪 LX 音源管理"
+        tab == MainTab.MINE && minePage == "about" -> "版本、开源许可与诊断"
         else -> tab.subtitle
     }
     val onBack: (() -> Unit)? = when {
@@ -161,8 +163,7 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Box(Modifier.fillMaxSize().background(colors.surface)) {
-            Box(Modifier.fillMaxSize().then(if (glass) Modifier.liquidBackdropSource(backdrop) else Modifier)) {
-                AmbientBackground {
+                AmbientBackground(backdrop = backdrop) {
                     MiuixScaffold(
                         modifier = Modifier.fillMaxSize(),
                         containerColor = if (glass) Color.Transparent else colors.surface,
@@ -266,7 +267,8 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                                     "settings" -> MiuixSettings(
                                         viewModel = viewModel,
                                         listModifier = listScroll,
-                                        onOpenSources = { minePage = "sources" }
+                                        onOpenSources = { minePage = "sources" },
+                                        onOpenAbout = { minePage = "about" }
                                     )
 
                                     "sources" -> MiuixSources(
@@ -274,11 +276,14 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                                         listModifier = listScroll
                                     )
 
+                                    "about" -> MiuixAboutPage(listModifier = listScroll)
+
                                     else -> MiuixMine(
                                         viewModel = viewModel,
                                         listModifier = listScroll,
                                         onOpenSettings = { minePage = "settings" },
-                                        onOpenSources = { minePage = "sources" }
+                                        onOpenSources = { minePage = "sources" },
+                                        onOpenAbout = { minePage = "about" }
                                     )
                                 }
                             }
@@ -307,7 +312,6 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                         }
                     }
                 }
-            }
 
             playlistSong?.let { song ->
                 AddToPlaylistSheet(
@@ -339,7 +343,7 @@ private fun MiuixMiniPlayer(
 ) {
     val song = state.currentSong ?: return
     val colors = MiuixTheme.colorScheme
-    MiuixCard(
+    MiuixGlassCard(
         modifier = Modifier.fillMaxWidth().height(62.dp),
         cornerRadius = 16.dp,
         onClick = onOpen
@@ -582,7 +586,7 @@ private fun MiuixDiscover(
             ) {
                 if (error != null) {
                     item {
-                        MiuixCard(cornerRadius = 16.dp) {
+                        MiuixGlassCard(cornerRadius = 16.dp) {
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                 Text("搜索失败", color = colors.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.height(4.dp))
@@ -626,7 +630,7 @@ private fun MiuixDiscover(
                         is EngineState.Error -> "启用失败：${s.message}"
                         else -> "尚未启用音源"
                     }
-                    MiuixCard(cornerRadius = 16.dp, onClick = onOpenSources) {
+                    MiuixGlassCard(cornerRadius = 16.dp, onClick = onOpenSources) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("音源状态", color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -783,7 +787,7 @@ private fun MiuixLibrary(
                     item { MiuixEmpty("还没有歌单", "新建一个歌单，把喜欢的歌整理到一起") }
                 }
                 items(playlists, key = { it.id }) { playlist ->
-                    MiuixCard(
+                    MiuixGlassCard(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         cornerRadius = 16.dp,
                         onClick = { onOpenPlaylist(playlist.id) }
@@ -954,7 +958,8 @@ private fun MiuixMine(
     viewModel: AppViewModel,
     listModifier: Modifier,
     onOpenSettings: () -> Unit,
-    onOpenSources: () -> Unit
+    onOpenSources: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val colors = MiuixTheme.colorScheme
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
@@ -973,7 +978,7 @@ private fun MiuixMine(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            MiuixCard(cornerRadius = 16.dp) {
+            MiuixGlassCard(cornerRadius = 16.dp) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     LogoMark(54.dp)
                     Spacer(Modifier.width(14.dp))
@@ -988,7 +993,7 @@ private fun MiuixMine(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("收藏" to favorites.size, "最近" to history.size, "歌单" to playlists.size).forEach { (label, value) ->
-                    MiuixCard(modifier = Modifier.weight(1f), cornerRadius = 16.dp) {
+                    MiuixGlassCard(modifier = Modifier.weight(1f), cornerRadius = 16.dp) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(value.toString(), color = colors.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(2.dp))
@@ -999,10 +1004,10 @@ private fun MiuixMine(
             }
         }
         item {
-            MiuixCard(cornerRadius = 16.dp, insideMargin = PaddingValues(0.dp)) {
+            MiuixGlassCard(cornerRadius = 16.dp, insideMargin = PaddingValues(0.dp)) {
                 MiuixArrowPreference(title = "设置", summary = "界面风格、液态玻璃、解析策略与诊断", onClick = onOpenSettings)
                 MiuixArrowPreference(title = "音源管理", summary = engineName, onClick = onOpenSources)
-                MiuixArrowPreference(title = "关于", summary = APP_VERSION, onClick = {})
+                MiuixArrowPreference(title = "关于", summary = APP_VERSION, onClick = onOpenAbout)
             }
         }
         item {
@@ -1023,7 +1028,7 @@ private fun MiuixMine(
 private fun MiuixSection(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         MiuixSmallTitle(text = title)
-        MiuixCard(cornerRadius = 16.dp, insideMargin = PaddingValues(0.dp)) { content() }
+        MiuixGlassCard(cornerRadius = 16.dp, insideMargin = PaddingValues(0.dp)) { content() }
     }
 }
 
@@ -1031,7 +1036,8 @@ private fun MiuixSection(title: String, content: @Composable () -> Unit) {
 private fun MiuixSettings(
     viewModel: AppViewModel,
     listModifier: Modifier,
-    onOpenSources: () -> Unit
+    onOpenSources: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
@@ -1186,16 +1192,11 @@ private fun MiuixSettings(
             )
         }
         MiuixSection("关于") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text("S-Music $APP_VERSION", color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "兼容落雪音乐（LX Music）自定义音源的 Android 音乐播放器，内置直连解析与跨平台匹配。",
-                    color = colors.onSurfaceVariantSummary,
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp
-                )
-            }
+            MiuixArrowPreference(
+                title = "关于 S-Music",
+                summary = "$APP_VERSION · 开源许可与诊断",
+                onClick = onOpenAbout
+            )
         }
     }
 }
@@ -1219,7 +1220,7 @@ private fun MiuixSources(viewModel: AppViewModel, listModifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            MiuixCard(cornerRadius = 16.dp) {
+            MiuixGlassCard(cornerRadius = 16.dp) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("当前音源", color = colors.onSurfaceVariantSummary, fontSize = 12.sp)
                     Spacer(Modifier.height(4.dp))
@@ -1257,7 +1258,7 @@ private fun MiuixSources(viewModel: AppViewModel, listModifier: Modifier) {
             )
         }
         items(onlineSources, key = { it.name }) { src ->
-            MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp, onClick = { if (!importing) viewModel.importSourceUrl(src.url) }) {
+            MiuixGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp, onClick = { if (!importing) viewModel.importSourceUrl(src.url) }) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1281,7 +1282,7 @@ private fun MiuixSources(viewModel: AppViewModel, listModifier: Modifier) {
         }
         items(sources, key = { it.id }) { source ->
             val isActive = source.id == activeId
-            MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
+            MiuixGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -1359,7 +1360,7 @@ private fun MiuixSources(viewModel: AppViewModel, listModifier: Modifier) {
 @Composable
 private fun MiuixImportAction(title: String, subtitle: String, modifier: Modifier = Modifier, enabled: Boolean, onClick: () -> Unit) {
     val colors = MiuixTheme.colorScheme
-    MiuixCard(modifier = modifier, cornerRadius = 16.dp, onClick = { if (enabled) onClick() }) {
+    MiuixGlassCard(modifier = modifier, cornerRadius = 16.dp, onClick = { if (enabled) onClick() }) {
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, color = if (enabled) colors.onSurface else colors.onSurfaceVariantSummary, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(2.dp))

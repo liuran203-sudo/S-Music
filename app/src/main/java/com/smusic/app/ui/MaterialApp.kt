@@ -129,12 +129,14 @@ fun MaterialApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOp
         openedPlaylist != null -> openedPlaylist.name
         tab == MainTab.MINE && minePage == "settings" -> "设置"
         tab == MainTab.MINE && minePage == "sources" -> "音源"
+        tab == MainTab.MINE && minePage == "about" -> "关于"
         else -> tab.label
     }
     val subtitle = when {
         openedPlaylist != null -> "歌单 · ${openedPlaylist.songs.size} 首"
         tab == MainTab.MINE && minePage == "settings" -> "界面、材质、解析与诊断"
         tab == MainTab.MINE && minePage == "sources" -> "落雪 LX 音源管理"
+        tab == MainTab.MINE && minePage == "about" -> "版本、开源许可与诊断"
         else -> tab.subtitle
     }
     val onBack: (() -> Unit)? = when {
@@ -146,8 +148,7 @@ fun MaterialApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOp
     val backdrop = rememberGlassBackdropState()
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Box(Modifier.fillMaxSize().background(Ink)) {
-            Box(Modifier.fillMaxSize().then(if (IsGlassEnabled) Modifier.liquidBackdropSource(backdrop) else Modifier)) {
-                AmbientBackground {
+                AmbientBackground(backdrop = backdrop) {
                     Scaffold(
                         containerColor = Color.Transparent,
                         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -236,21 +237,23 @@ fun MaterialApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOp
                                 MainTab.MINE -> when (minePage) {
                                     "settings" -> MaterialSettings(
                                         viewModel = viewModel,
-                                        onOpenSources = { minePage = "sources" }
+                                        onOpenSources = { minePage = "sources" },
+                                        onOpenAbout = { minePage = "about" }
                                     )
 
                                     "sources" -> MaterialSources(viewModel = viewModel)
+                                    "about" -> MaterialAboutPage()
                                     else -> MaterialMine(
                                         viewModel = viewModel,
                                         onOpenSettings = { minePage = "settings" },
-                                        onOpenSources = { minePage = "sources" }
+                                        onOpenSources = { minePage = "sources" },
+                                        onOpenAbout = { minePage = "about" }
                                     )
                                 }
                             }
                         }
                     }
                 }
-            }
 
             menuSong?.let { song ->
                 SongMenuSheet(
@@ -973,7 +976,8 @@ private fun MaterialLocal(
 private fun MaterialMine(
     viewModel: AppViewModel,
     onOpenSettings: () -> Unit,
-    onOpenSources: () -> Unit
+    onOpenSources: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -1022,7 +1026,7 @@ private fun MaterialMine(
                 Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(1.dp).background(Divider.copy(alpha = 0.7f)))
                 MEntryRow("音源管理", engineName) { onOpenSources() }
                 Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(1.dp).background(Divider.copy(alpha = 0.7f)))
-                MEntryRow("关于", "$APP_VERSION") {}
+                MEntryRow("关于", "$APP_VERSION") { onOpenAbout() }
             }
         }
         item {
@@ -1080,7 +1084,7 @@ private fun MDivider() {
 }
 
 @Composable
-private fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit) {
+private fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit, onOpenAbout: () -> Unit) {
     val context = LocalContext.current
     val style by viewModel.uiStyle.collectAsStateWithLifecycle()
     val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
@@ -1303,16 +1307,7 @@ private fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit)
         }
         item {
             MSection("关于") {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Text("S-Music $APP_VERSION", color = TextPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "兼容落雪音乐（LX Music）自定义音源的 Android 音乐播放器，内置直连解析与跨平台匹配。",
-                        color = TextSecondary,
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp
-                    )
-                }
+                MEntryRow("关于 S-Music", "$APP_VERSION · 开源许可与诊断") { onOpenAbout() }
             }
         }
     }

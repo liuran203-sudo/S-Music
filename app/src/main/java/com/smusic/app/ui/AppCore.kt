@@ -71,7 +71,7 @@ import com.smusic.app.data.Quality
 import com.smusic.app.data.Song
 import com.smusic.app.player.PlayerUiState
 
-const val APP_VERSION = "v3.5-beta"
+const val APP_VERSION = "v3.6-beta"
 const val LOCAL_SOURCE = "local"
 
 enum class MainTab(val key: String, val label: String, val subtitle: String, val icon: ImageVector) {
@@ -199,39 +199,49 @@ fun qualityShortLabel(key: String): String = Quality.of(key)?.let {
 
 // ───────────────────────── 通用外观件 ─────────────────────────
 
-/** 柔和的氛围背景：纯色底 + 两三个低饱和光晕，给玻璃材质提供可折射的内容。 */
+/**
+ * 柔和的氛围背景：纯色底 + 多枚高饱和光晕，给玻璃材质提供可折射/可模糊的内容。
+ * [backdrop] 不为空且开启液态玻璃时，仅把这一层（不含 UI）录制为玻璃采样源，
+ * 并提高光晕饱和度与密度，让折射、色散与模糊清晰可见。
+ */
 @Composable
-fun AmbientBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun AmbientBackground(
+    modifier: Modifier = Modifier,
+    backdrop: GlassBackdropState? = null,
+    content: @Composable () -> Unit
+) {
     val p = CurrentPalette
     val light = p.isLight
+    val glass = backdrop != null && IsGlassEnabled
     Box(modifier.fillMaxSize().background(p.ink)) {
         Box(
             Modifier
                 .matchParentSize()
+                .then(if (glass) Modifier.liquidBackdropSource(backdrop!!) else Modifier)
                 .drawBehind {
                     val w = size.width
                     val h = size.height
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(p.accent.copy(alpha = if (light) 0.14f else 0.20f), Color.Transparent),
-                            center = Offset(w * 0.12f, h * 0.02f),
-                            radius = w * 1.0f
+                    fun blob(color: Color, cx: Float, cy: Float, radius: Float, alpha: Float) {
+                        drawRect(
+                            Brush.radialGradient(
+                                listOf(color.copy(alpha = alpha.coerceIn(0f, 1f)), Color.Transparent),
+                                center = Offset(w * cx, h * cy),
+                                radius = w * radius
+                            )
                         )
-                    )
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(p.mint.copy(alpha = if (light) 0.10f else 0.09f), Color.Transparent),
-                            center = Offset(w * 0.98f, h * 0.46f),
-                            radius = w * 0.85f
-                        )
-                    )
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(p.accent2.copy(alpha = if (light) 0.08f else 0.11f), Color.Transparent),
-                            center = Offset(w * 0.45f, h * 1.0f),
-                            radius = w * 0.95f
-                        )
-                    )
+                    }
+                    if (!glass) {
+                        blob(p.accent, 0.12f, 0.02f, 1.0f, if (light) 0.14f else 0.20f)
+                        blob(p.mint, 0.98f, 0.46f, 0.85f, if (light) 0.10f else 0.09f)
+                        blob(p.accent2, 0.45f, 1.0f, 0.95f, if (light) 0.08f else 0.11f)
+                    } else {
+                        val k = if (light) 1f else 1.08f
+                        blob(p.accent, 0.10f, 0.00f, 0.86f, 0.52f * k)
+                        blob(p.amber, 0.92f, 0.08f, 0.46f, 0.24f * k)
+                        blob(p.mint, 1.02f, 0.44f, 0.74f, 0.38f * k)
+                        blob(p.accent2, 0.38f, 1.02f, 0.88f, 0.40f * k)
+                        blob(p.accent, 0.02f, 0.74f, 0.56f, 0.30f * k)
+                    }
                 }
         )
         content()

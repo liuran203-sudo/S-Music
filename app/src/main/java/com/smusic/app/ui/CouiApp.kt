@@ -136,12 +136,14 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
         openedPlaylist != null -> openedPlaylist.name
         tab == MainTab.MINE && minePage == "settings" -> "设置"
         tab == MainTab.MINE && minePage == "sources" -> "音源"
+        tab == MainTab.MINE && minePage == "about" -> "关于"
         else -> tab.label
     }
     val subtitle = when {
         openedPlaylist != null -> "歌单 · ${openedPlaylist.songs.size} 首"
         tab == MainTab.MINE && minePage == "settings" -> "界面、材质、解析与诊断"
         tab == MainTab.MINE && minePage == "sources" -> "落雪 LX 音源管理"
+        tab == MainTab.MINE && minePage == "about" -> "版本、开源许可与诊断"
         else -> tab.subtitle
     }
     val onBack: (() -> Unit)? = when {
@@ -158,8 +160,7 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Box(Modifier.fillMaxSize().background(colors.backgroundWithCard)) {
-            Box(Modifier.fillMaxSize().then(if (glass) Modifier.liquidBackdropSource(backdrop) else Modifier)) {
-                AmbientBackground {
+                AmbientBackground(backdrop = backdrop) {
                     CouiScaffold(
                         modifier = Modifier.fillMaxSize(),
                         containerColor = if (glass) Color.Transparent else colors.backgroundWithCard,
@@ -266,7 +267,8 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                                     "settings" -> CouiSettings(
                                         viewModel = viewModel,
                                         listModifier = listScroll,
-                                        onOpenSources = { minePage = "sources" }
+                                        onOpenSources = { minePage = "sources" },
+                                        onOpenAbout = { minePage = "about" }
                                     )
 
                                     "sources" -> CouiSources(
@@ -274,11 +276,14 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                                         listModifier = listScroll
                                     )
 
+                                    "about" -> CouiAboutPage(listModifier = listScroll)
+
                                     else -> CouiMine(
                                         viewModel = viewModel,
                                         listModifier = listScroll,
                                         onOpenSettings = { minePage = "settings" },
-                                        onOpenSources = { minePage = "sources" }
+                                        onOpenSources = { minePage = "sources" },
+                                        onOpenAbout = { minePage = "about" }
                                     )
                                 }
                             }
@@ -306,7 +311,6 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                         }
                     }
                 }
-            }
 
             playlistSong?.let { song ->
                 AddToPlaylistSheet(
@@ -338,7 +342,7 @@ private fun CouiMiniPlayer(
 ) {
     val song = state.currentSong ?: return
     val colors = COUITheme.colorScheme
-    CouiCard(
+    CouiGlassCard(
         modifier = Modifier.fillMaxWidth().height(62.dp),
         cornerRadius = 24.dp,
         insideMargin = PaddingValues(0.dp),
@@ -398,7 +402,7 @@ private fun CouiSongSheet(
                     Text(song.singer, color = colors.labelSecondary, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            CouiCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     item {
                         CouiArrowPreference(
@@ -599,7 +603,7 @@ private fun CouiDiscover(
             ) {
                 if (error != null) {
                     item {
-                        CouiCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                        CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                 Text("搜索失败", color = colors.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.height(4.dp))
@@ -643,7 +647,7 @@ private fun CouiDiscover(
                         is EngineState.Error -> "启用失败：${s.message}"
                         else -> "尚未启用音源"
                     }
-                    CouiCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, onClick = onOpenSources) {
+                    CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, onClick = onOpenSources) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("音源状态", color = colors.labelPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -818,7 +822,7 @@ private fun CouiLibrary(
                     item { CouiEmpty("还没有歌单", "新建一个歌单，把喜欢的歌整理到一起") }
                 }
                 items(playlists, key = { it.id }) { playlist ->
-                    CouiCard(
+                    CouiGlassCard(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         cornerRadius = 24.dp,
                         insideMargin = PaddingValues(0.dp),
@@ -996,7 +1000,8 @@ private fun CouiMine(
     viewModel: AppViewModel,
     listModifier: Modifier,
     onOpenSettings: () -> Unit,
-    onOpenSources: () -> Unit
+    onOpenSources: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val colors = COUITheme.colorScheme
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
@@ -1015,7 +1020,7 @@ private fun CouiMine(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            CouiCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     LogoMark(54.dp)
                     Spacer(Modifier.width(14.dp))
@@ -1030,7 +1035,7 @@ private fun CouiMine(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("收藏" to favorites.size, "最近" to history.size, "歌单" to playlists.size).forEach { (label, value) ->
-                    CouiCard(modifier = Modifier.weight(1f), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+                    CouiGlassCard(modifier = Modifier.weight(1f), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(value.toString(), color = colors.labelPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(2.dp))
@@ -1041,11 +1046,11 @@ private fun CouiMine(
             }
         }
         item {
-            CouiCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     item { CouiArrowPreference(title = "设置", summary = "界面风格、液态玻璃、解析策略与诊断", onClick = onOpenSettings) }
                     item { CouiArrowPreference(title = "音源管理", summary = engineName, onClick = onOpenSources) }
-                    item { CouiArrowPreference(title = "关于", summary = APP_VERSION, onClick = {}) }
+                    item { CouiArrowPreference(title = "关于", summary = APP_VERSION, onClick = onOpenAbout) }
                 }
             }
         }
@@ -1067,7 +1072,8 @@ private fun CouiMine(
 private fun CouiSettings(
     viewModel: AppViewModel,
     listModifier: Modifier,
-    onOpenSources: () -> Unit
+    onOpenSources: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val context = LocalContext.current
     val colors = COUITheme.colorScheme
@@ -1089,7 +1095,7 @@ private fun CouiSettings(
     ) {
         item {
             CouiPreferenceCategory(title = "界面风格 · 三套专属界面")
-            CouiCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     UiStyle.entries.forEach { item ->
                         item {
@@ -1106,7 +1112,7 @@ private fun CouiSettings(
         }
         item {
             CouiPreferenceCategory(title = "材质")
-            CouiCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     item {
                         CouiSwitchPreference(
@@ -1121,7 +1127,7 @@ private fun CouiSettings(
         }
         item {
             CouiPreferenceCategory(title = "播放与解析")
-            CouiCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     ResolveMode.entries.forEach { mode ->
                         item {
@@ -1146,7 +1152,7 @@ private fun CouiSettings(
         }
         item {
             CouiPreferenceCategory(title = "默认音质")
-            CouiCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     Quality.order.forEach { q ->
                         item {
@@ -1163,7 +1169,7 @@ private fun CouiSettings(
         }
         item {
             CouiPreferenceCategory(title = "音源")
-            CouiCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     item {
                         val status = when (val s = engineState) {
@@ -1179,7 +1185,7 @@ private fun CouiSettings(
         }
         item {
             CouiPreferenceCategory(title = "数据管理")
-            CouiCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     item { CouiArrowPreference(title = "清空最近播放", summary = "删除全部播放记录", onClick = { viewModel.clearHistory() }) }
                     item { CouiArrowPreference(title = "清空搜索历史", summary = "删除全部搜索记录", onClick = { viewModel.clearSearchHistory() }) }
@@ -1189,7 +1195,7 @@ private fun CouiSettings(
         }
         item {
             CouiPreferenceCategory(title = "诊断日志")
-            CouiCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     item {
                         CouiArrowPreference(
@@ -1277,16 +1283,15 @@ private fun CouiSettings(
         }
         item {
             CouiPreferenceCategory(title = "关于")
-            CouiCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("S-Music $APP_VERSION", color = colors.labelPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "兼容落雪音乐（LX Music）自定义音源的 Android 音乐播放器，内置直连解析与跨平台匹配。",
-                        color = colors.labelSecondary,
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp
-                    )
+            CouiGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+                CouiCardListGroup {
+                    item {
+                        CouiArrowPreference(
+                            title = "关于 S-Music",
+                            summary = "$APP_VERSION · 开源许可与诊断",
+                            onClick = onOpenAbout
+                        )
+                    }
                 }
             }
         }
@@ -1312,7 +1317,7 @@ private fun CouiSources(viewModel: AppViewModel, listModifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            CouiCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("当前音源", color = colors.labelSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(4.dp))
@@ -1352,7 +1357,7 @@ private fun CouiSources(viewModel: AppViewModel, listModifier: Modifier) {
             }
         }
         items(onlineSources, key = { it.name }) { src ->
-            CouiCard(
+            CouiGlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
                 insideMargin = PaddingValues(0.dp),
@@ -1381,7 +1386,7 @@ private fun CouiSources(viewModel: AppViewModel, listModifier: Modifier) {
         }
         items(sources, key = { it.id }) { source ->
             val isActive = source.id == activeId
-            CouiCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -1416,7 +1421,7 @@ private fun CouiSources(viewModel: AppViewModel, listModifier: Modifier) {
             }
         }
         item {
-            CouiCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
+            CouiGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp)) {
                 CouiCardListGroup {
                     item {
                         CouiArrowPreference(
@@ -1463,7 +1468,7 @@ private fun CouiSources(viewModel: AppViewModel, listModifier: Modifier) {
 @Composable
 private fun CouiImportAction(title: String, subtitle: String, modifier: Modifier = Modifier, enabled: Boolean, onClick: () -> Unit) {
     val colors = COUITheme.colorScheme
-    CouiCard(modifier = modifier, cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp), onClick = { if (enabled) onClick() }) {
+    CouiGlassCard(modifier = modifier, cornerRadius = 24.dp, insideMargin = PaddingValues(0.dp), onClick = { if (enabled) onClick() }) {
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, color = if (enabled) colors.labelPrimary else colors.labelSecondary, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(2.dp))
