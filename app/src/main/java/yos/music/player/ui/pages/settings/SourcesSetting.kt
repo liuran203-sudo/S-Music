@@ -1,6 +1,11 @@
 package yos.music.player.ui.pages.settings
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +34,9 @@ import com.smusic.app.LxBridge
 import com.smusic.app.data.EngineState
 import com.smusic.app.data.Platform
 import com.smusic.app.data.UserSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import yos.music.player.R
 import yos.music.player.ui.navigation.popBackStackSafely
 import yos.music.player.ui.widgets.basic.RoundColumn
@@ -39,7 +46,7 @@ import yos.music.player.ui.widgets.basic.Title
 
 /**
  * S-Music 音源管理：管理 LX（落雪）自定义音源与内置多音源（fish_music / 轻量音源）。
- * 支持链接导入、粘贴脚本导入、启用切换、删除、查看音源运行日志。
+ * 支持链接导入、粘贴脚本导入、本地文件导入、启用切换、删除、查看音源运行日志。
  */
 @Composable
 fun SourcesSetting(navController: NavController) {
@@ -55,6 +62,36 @@ fun SourcesSetting(navController: NavController) {
     var showScriptDialog by remember { mutableStateOf(false) }
     var inputText by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+
+    // 本地选择 .js 音源文件导入（SAF，无需存储权限）
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null || repo == null) return@rememberLauncherForActivityResult
+        busy = true
+        scope.launch {
+            val label = withContext(Dispatchers.IO) { queryDisplayName(context, uri) } ?: "本地导入"
+            val script = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                }.getOrNull()
+            }
+            val result = if (script.isNullOrBlank()) {
+                Result.failure(IllegalStateException(context.getString(R.string.smusic_sources_import_failed, "文件为空或无法读取")))
+            } else {
+                withContext(Dispatchers.IO) { repo.importSource(script, label = label) }
+            }
+            busy = false
+            Toast.makeText(
+                context,
+                result.fold(
+                    onSuccess = { context.getString(R.string.smusic_sources_imported, it.name) },
+                    onFailure = { context.getString(R.string.smusic_sources_import_failed, it.message ?: "") }
+                ),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     SettingBackground {
         Title(
@@ -94,6 +131,29 @@ fun SourcesSetting(navController: NavController) {
                             ) {
                                 inputText = ""
                                 showScriptDialog = true
+                            }
+                            Divider()
+                            LabelItem(
+                                title = stringResource(id = R.string.smusic_sources_import_file),
+                                desc = stringResource(id = R.string.smusic_sources_import_file_desc),
+                            ) {
+                                if (repo == null) return@LabelItem
+                                runCatching {
+                                    filePicker.launch(arrayOf(
+                                        "text/javascript",
+                                        "application/javascript",
+                                        "application/x-javascript",
+                                        "text/plain",
+                                        "application/octet-stream",
+                                        "*/*"
+                                    ))
+                                }.onFailure { e ->
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.smusic_sources_import_failed, e.message ?: ""),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             }
                             Divider()
                             LabelItem(
@@ -298,3 +358,13 @@ fun SourcesSetting(navController: NavController) {
         )
     }
 }
+
+/** 读取 SAF 文件的显示文件名（失败时返回 null）。 */
+private fun queryDisplayName(context: Context, uri: Uri): String? = runCatching {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (idx >= 0) cursor.getString(idx)?.takeIf { it.isNotBlank() } else null
+        } else null
+    }
+}.getOrNull()

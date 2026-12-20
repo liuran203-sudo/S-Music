@@ -1263,4 +1263,6 @@
     <string name="smusic_about_builtin_sources">內建音源</string>
     <string name="smusic_about_builtin_sources_desc">已內建 fish_music 與輕量音源，支援多平台解析、解析失敗自動換源與跨平台同名比對</string>
     <string name="smusic_about_website">個人網站</string>
+    <string name="smusic_sources_import_file">從本機檔案匯入音源</string>
+    <string name="smusic_sources_import_file_desc">選擇本機的 LX 音源腳本檔案（.js）加入音源列表</string>
 </resources>

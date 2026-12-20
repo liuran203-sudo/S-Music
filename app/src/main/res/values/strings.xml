@@ -1394,4 +1394,6 @@
     <string name="smusic_about_builtin_sources">Built-in sources</string>
     <string name="smusic_about_builtin_sources_desc">fish_music and the lightweight source are built in, with multi-platform resolving, automatic source switching and cross-platform matching</string>
     <string name="smusic_about_website">Personal website</string>
+    <string name="smusic_sources_import_file">Import source from local file</string>
+    <string name="smusic_sources_import_file_desc">Pick a local LX source script (.js) and add it</string>
 </resources>

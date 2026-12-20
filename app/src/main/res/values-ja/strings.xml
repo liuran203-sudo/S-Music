@@ -1206,4 +1206,6 @@
     <string name="smusic_about_builtin_sources">内蔵音源</string>
     <string name="smusic_about_builtin_sources_desc">fish_music と軽量音源を内蔵。マルチプラットフォーム解析、自動ソース切替、クロスプラットフォーム照合に対応</string>
     <string name="smusic_about_website">個人サイト</string>
+    <string name="smusic_sources_import_file">ローカルファイルから音源をインポート</string>
+    <string name="smusic_sources_import_file_desc">端末内の LX 音源スクリプト（.js）を選択して追加</string>
 </resources>
