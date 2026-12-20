@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -148,7 +149,9 @@ fun HomeApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     // 顶栏改为 legado 同款 56dp 紧凑单行顶栏，列表顶部只需避让 56dp + 8dp 间距
     val topPad = statusTop + 64.dp
-    val bottomPad = 154.dp
+    // 底部浮层 = 悬浮底栏 76dp + 间距 8dp + 迷你播放条 70dp（若有）+ 系统导航栏高度
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomPad = 84.dp + navBottom + if (playerState.currentSong != null) 70.dp else 0.dp
 
     Box(Modifier.fillMaxSize().background(Ink)) {
         // 整页（原始背景 + 页面内容）录制成玻璃采样源，供顶栏 / 悬浮底栏的材质实时采样
