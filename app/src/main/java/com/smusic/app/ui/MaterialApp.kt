@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,9 +69,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -146,7 +153,8 @@ fun MaterialApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOp
     }
 
     val backdrop = rememberGlassBackdropState()
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+    val glassLight = rememberGlassLightState()
+    CompositionLocalProvider(LocalGlassBackdrop provides backdrop, LocalGlassLight provides glassLight) {
         Box(Modifier.fillMaxSize().background(Ink)) {
                 AmbientBackground(backdrop = backdrop) {
                     Scaffold(
@@ -156,34 +164,40 @@ fun MaterialApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOp
                             MaterialHeader(title = title, subtitle = subtitle, onBack = onBack)
                         },
                         bottomBar = {
-                            Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Column {
                                 if (playerState.currentSong != null) {
-                                    MiniPlayerBar(
-                                        state = playerState,
-                                        onOpen = onOpenPlayer,
-                                        onToggle = { viewModel.togglePlayPause() },
-                                        onNext = { viewModel.next() }
-                                    )
-                                    Spacer(Modifier.height(8.dp))
-                                }
-                                NavigationBar(
-                                    containerColor = if (IsGlassEnabled) Color.Transparent else Surface1,
-                                    tonalElevation = 0.dp
-                                ) {
-                                    MainTab.entries.forEach { item ->
-                                        NavigationBarItem(
-                                            selected = item == tab,
-                                            onClick = { selectTab(item) },
-                                            icon = { Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(22.dp)) },
-                                            label = { Text(item.label, fontSize = 11.sp) },
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = Coral,
-                                                selectedTextColor = Coral,
-                                                indicatorColor = Coral.copy(alpha = 0.14f),
-                                                unselectedIconColor = TextMuted,
-                                                unselectedTextColor = TextMuted
-                                            )
+                                    Box(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                                        MiniPlayerBar(
+                                            state = playerState,
+                                            onOpen = onOpenPlayer,
+                                            onToggle = { viewModel.togglePlayPause() },
+                                            onNext = { viewModel.next() }
                                         )
+                                    }
+                                }
+                                if (IsCapsuleDock) {
+                                    CapsuleDock(selected = tab, onSelect = selectTab)
+                                } else {
+                                    NavigationBar(
+                                        containerColor = if (IsGlassEnabled) Color.Transparent else Surface1,
+                                        tonalElevation = 0.dp,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    ) {
+                                        MainTab.entries.forEach { item ->
+                                            NavigationBarItem(
+                                                selected = item == tab,
+                                                onClick = { selectTab(item) },
+                                                icon = { Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(22.dp)) },
+                                                label = { Text(item.label, fontSize = 11.sp) },
+                                                colors = NavigationBarItemDefaults.colors(
+                                                    selectedIconColor = Coral,
+                                                    selectedTextColor = Coral,
+                                                    indicatorColor = Coral.copy(alpha = 0.14f),
+                                                    unselectedIconColor = TextMuted,
+                                                    unselectedTextColor = TextMuted
+                                                )
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -295,34 +309,7 @@ fun MaterialApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOp
 
 @Composable
 private fun MaterialHeader(title: String, subtitle: String, onBack: (() -> Unit)?) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(start = 20.dp, end = 18.dp, top = 14.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = TextPrimary, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(4.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                color = TextPrimary,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(subtitle, color = TextSecondary, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        LogoMark(34.dp)
-    }
+    GlassPageHeader(title = title, subtitle = subtitle, onBack = onBack)
 }
 
 @Composable
@@ -330,15 +317,19 @@ private fun MChip(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (selected) Coral else Surface2)
+            .background(
+                if (selected) Brush.horizontalGradient(listOf(Coral, CoralGradient.last()))
+                else SolidColor(if (IsGlassEnabled && LocalGlassBackdrop.current != null) Color.Transparent else Surface2)
+            )
+            .then(if (selected) Modifier else Modifier.surfaceCard(RoundedCornerShape(50)))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp)
+            .padding(horizontal = 15.dp, vertical = 8.dp)
     ) {
         Text(
             text,
             color = if (selected) OnAccent else TextSecondary,
             fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
     }
 }
@@ -426,100 +417,124 @@ private fun MaterialDiscover(
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
 
     val platforms = remember { listOf("all" to "综合") + Platform.searchable.map { it.key to it.label } }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(focusRequest) {
+        if (focusRequest > 0) runCatching { focusRequester.requestFocus() }
+    }
 
     Column(Modifier.fillMaxSize()) {
+        // 搜索栏：胶囊玻璃输入框 + 主色渐变搜索按钮
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextField(
-                value = query,
-                onValueChange = { viewModel.onSearchQueryChange(it.take(60)) },
-                singleLine = true,
-                placeholder = { Text("搜索歌曲、歌手、专辑", fontSize = 14.sp) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = TextMuted, modifier = Modifier.size(19.dp)) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.clearSearch() }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "清空", tint = TextMuted, modifier = Modifier.size(17.dp))
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .surfaceCard(RoundedCornerShape(24.dp), elevation = 6.dp)
+                    .padding(start = 15.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(9.dp))
+                BasicTextField(
+                    value = query,
+                    onValueChange = { viewModel.onSearchQueryChange(it.take(60)) },
+                    singleLine = true,
+                    textStyle = TextStyle(color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    cursorBrush = SolidColor(Coral),
+                    modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (query.isEmpty()) {
+                                Text("搜索歌曲、歌手或专辑", color = TextMuted, fontSize = 14.5.sp)
+                            }
+                            inner()
                         }
                     }
-                },
-                shape = RoundedCornerShape(16.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Surface1,
-                    unfocusedContainerColor = Surface1,
-                    disabledContainerColor = Surface1,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor = Color.Transparent,
-                    cursorColor = Coral,
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary
-                ),
-                modifier = Modifier.weight(1f)
-            )
+                )
+                if (query.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier.size(30.dp).clip(CircleShape).clickable { viewModel.clearSearch() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Close, contentDescription = "清空", tint = TextMuted, modifier = Modifier.size(17.dp))
+                    }
+                }
+            }
             Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = { viewModel.submitSearch() },
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-            ) { Text("搜索", fontSize = 14.sp) }
+            Box(
+                modifier = Modifier
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Brush.horizontalGradient(listOf(Coral, CoralGradient.last())))
+                    .clickable { viewModel.submitSearch() }
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("搜索", color = OnAccent, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+            }
         }
 
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        // 平台标签：可横向滚动胶囊
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(platforms) { (key, label) ->
+            platforms.forEach { (key, label) ->
                 MChip(text = label, selected = platform == key) { viewModel.selectPlatform(key) }
             }
         }
 
         if (results.isEmpty() && !loading) {
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (error != null) {
                     item {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .surfaceCard(RoundedCornerShape(18.dp))
-                                .padding(16.dp)
-                        ) {
-                            Text("搜索失败", color = Danger, fontWeight = FontWeight.SemiBold)
+                        Column(Modifier.fillMaxWidth().surfaceCard(RoundedCornerShape(24.dp)).padding(16.dp)) {
+                            Text("搜索失败", color = Danger, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(4.dp))
-                            Text(error ?: "", color = TextSecondary, fontSize = 13.sp)
+                            Text(error ?: "", color = TextSecondary, fontSize = 13.sp, lineHeight = 18.sp)
+                        }
+                    }
+                }
+                item {
+                    Column(Modifier.fillMaxWidth().surfaceCard(RoundedCornerShape(24.dp)).padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("热门搜索", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("点击快速搜索", color = TextMuted, fontSize = 12.sp)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            searchHotWords.forEach { word ->
+                                MChip(text = word, selected = false) { viewModel.submitSearch(word, platform) }
+                            }
                         }
                     }
                 }
                 if (history.isNotEmpty()) {
                     item {
-                        Column {
+                        Column(Modifier.fillMaxWidth().surfaceCard(RoundedCornerShape(24.dp)).padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("最近搜索", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                Text("清空", color = TextMuted, fontSize = 12.5.sp, modifier = Modifier.clickable { viewModel.clearSearchHistory() })
+                                Text("最近搜索", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text(
+                                    "清空",
+                                    color = TextMuted,
+                                    fontSize = 12.5.sp,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .clickable { viewModel.clearSearchHistory() }
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
                             }
-                            Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(12.dp))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 history.forEach { word ->
                                     MChip(text = word, selected = false) { viewModel.submitSearch(word, platform) }
                                 }
-                            }
-                        }
-                    }
-                }
-                item {
-                    Column {
-                        Text("热门搜索", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(10.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            searchHotWords.forEach { word ->
-                                MChip(text = word, selected = false) { viewModel.submitSearch(word, platform) }
                             }
                         }
                     }
@@ -534,32 +549,50 @@ private fun MaterialDiscover(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .surfaceCard(RoundedCornerShape(18.dp))
+                            .surfaceCard(RoundedCornerShape(24.dp))
                             .clickable(onClick = onOpenSources)
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Box(
+                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Coral.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Link, contentDescription = null, tint = Coral, modifier = Modifier.size(21.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("音源状态", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text("音源状态", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(3.dp))
                             Text(status, color = TextSecondary, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        Text("管理", color = Coral, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("管理", color = Coral, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 24.dp)
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 28.dp)
             ) {
-                if (results.isNotEmpty()) {
-                    item {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            "找到 ${if (total > results.size) "$total " else ""}首歌曲",
-                            color = TextMuted,
-                            fontSize = 12.5.sp,
-                            modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
+                            if (results.isNotEmpty()) "找到 ${if (total > results.size) "$total " else ""}首歌曲" else "正在搜索…",
+                            color = TextPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
                         )
+                        if (results.isNotEmpty()) {
+                            Text(
+                                "平台 · ${platforms.firstOrNull { it.first == platform }?.second ?: "综合"}",
+                                color = TextMuted,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
                 itemsIndexed(results, key = { _, s -> s.id }) { index, song ->
@@ -581,8 +614,16 @@ private fun MaterialDiscover(
                 }
                 if (hasMore && !loading) {
                     item {
-                        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                            TextButton(onClick = { viewModel.loadMore() }) { Text("加载更多", color = Coral) }
+                        Box(Modifier.fillMaxWidth().padding(14.dp), contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier
+                                    .surfaceCard(RoundedCornerShape(50), elevation = 4.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { viewModel.loadMore() }
+                                    .padding(horizontal = 22.dp, vertical = 9.dp)
+                            ) {
+                                Text("加载更多", color = Coral, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
@@ -1088,6 +1129,7 @@ private fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit,
     val context = LocalContext.current
     val style by viewModel.uiStyle.collectAsStateWithLifecycle()
     val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
+    val capsuleDock by viewModel.capsuleDock.collectAsStateWithLifecycle()
     val resolveMode by viewModel.resolveMode.collectAsStateWithLifecycle()
     val allowMatch by viewModel.allowMatch.collectAsStateWithLifecycle()
     val defaultQuality by viewModel.defaultQuality.collectAsStateWithLifecycle()
@@ -1145,6 +1187,24 @@ private fun MaterialSettings(viewModel: AppViewModel, onOpenSources: () -> Unit,
                     }
                     Spacer(Modifier.width(10.dp))
                     Switch(checked = liquidGlass, onCheckedChange = { viewModel.setLiquidGlass(it) })
+                }
+                MDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("胶囊模式", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "底栏变成悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
+                            color = TextSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Switch(checked = capsuleDock, onCheckedChange = { viewModel.setCapsuleDock(it) })
                 }
             }
         }

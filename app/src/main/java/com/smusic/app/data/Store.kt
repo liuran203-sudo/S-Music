@@ -99,6 +99,13 @@ class AppStore(context: Context) {
             prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
         }
 
+    /** 胶囊模式：底栏变为悬浮胶囊（可左右拖动切换），默认开启。 */
+    var capsuleDock: Boolean
+        get() = prefs.getBoolean(KEY_CAPSULE_DOCK, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_CAPSULE_DOCK, value).apply()
+        }
+
     /** 3.2.1 起移除 LX 风格，默认改为 Material 3，旧皮肤选择只迁移一次。 */
     fun ensureUiStyleMigrated() {
         if (!prefs.getBoolean(KEY_UI_STYLE_V3, false)) {
@@ -132,6 +139,7 @@ class AppStore(context: Context) {
         const val KEY_UI_STYLE = "ui_style"
         const val KEY_UI_STYLE_V3 = "ui_style_v3"
         const val KEY_LIQUID_GLASS = "liquid_glass_enabled"
+        const val KEY_CAPSULE_DOCK = "capsule_dock_enabled"
         const val KEY_RESOLVE_MODE = "resolve_mode"
         const val KEY_ALLOW_MATCH = "allow_match"
         const val KEY_FAVORITES = "favorites"

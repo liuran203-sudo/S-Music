@@ -71,7 +71,7 @@ import com.smusic.app.data.Quality
 import com.smusic.app.data.Song
 import com.smusic.app.player.PlayerUiState
 
-const val APP_VERSION = "v3.6-beta"
+const val APP_VERSION = "v3.7-beta"
 const val LOCAL_SOURCE = "local"
 
 enum class MainTab(val key: String, val label: String, val subtitle: String, val icon: ImageVector) {
@@ -368,58 +368,82 @@ fun MiniPlayerBar(
     modifier: Modifier = Modifier
 ) {
     val song = state.currentSong ?: return
-    val shape = RoundedCornerShape(22.dp)
-    Row(
+    val shape = RoundedCornerShape(24.dp)
+    val progress = if (state.durationMs > 0L) {
+        (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(62.dp)
-            .surfaceCard(shape, elevation = 8.dp)
+            .height(66.dp)
+            .surfaceCard(shape, elevation = 10.dp)
             .clickable(onClick = onOpen)
-            .padding(start = 8.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        CoverArt(song = song, modifier = Modifier.size(46.dp), shape = RoundedCornerShape(12.dp))
-        Spacer(Modifier.width(11.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                song.name,
-                color = TextPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                song.singer,
-                color = TextSecondary,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        Row(
+            modifier = Modifier.fillMaxSize().padding(start = 9.dp, end = 6.dp, bottom = 3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CoverArt(song = song, modifier = Modifier.size(46.dp), shape = RoundedCornerShape(13.dp))
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    song.name,
+                    color = TextPrimary,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    song.singer,
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onToggle),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (state.isPlaying) "暂停" else "播放",
+                    tint = TextPrimary,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onNext),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.SkipNext, contentDescription = "下一首", tint = TextPrimary, modifier = Modifier.size(24.dp))
+            }
         }
+        // 底部播放进度条（参考 olbyine MiniPlayerSurface 的 2dp 进度线）
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .align(Alignment.BottomCenter)
+                .padding(start = 20.dp, end = 20.dp, bottom = 5.dp)
+                .fillMaxWidth()
+                .height(2.5.dp)
                 .clip(RoundedCornerShape(50))
-                .clickable(onClick = onToggle),
-            contentAlignment = Alignment.Center
+                .background(if (IsLightTheme) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f))
         ) {
-            Icon(
-                if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (state.isPlaying) "暂停" else "播放",
-                tint = TextPrimary,
-                modifier = Modifier.size(26.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progress)
+                    .height(2.5.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(Coral, CoralGradient.last())))
             )
-        }
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(50))
-                .clickable(onClick = onNext),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.SkipNext, contentDescription = "下一首", tint = TextPrimary, modifier = Modifier.size(24.dp))
         }
     }
 }

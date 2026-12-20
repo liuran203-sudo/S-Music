@@ -4,7 +4,27 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
 
 > 仅用于个人学习与音乐欣赏，请尊重版权，支持正版音乐。
 
-当前版本：**v3.6-beta**（versionCode 12）
+当前版本：**v3.7-beta**（versionCode 13）
+
+## v3.7-beta 更新亮点
+
+这一版按用户要求继续重构：**新增胶囊模式底栏**、**重写液态玻璃引擎**、**解决 Miuix / COUI 与液态玻璃打架**、**参考 olbyine-music 重构主界面与上下栏模糊**、**歌词再次加大加粗**。
+
+1. **胶囊模式（设置 → 材质 → 胶囊模式，默认开启）**
+   - 三套界面共用新的悬浮胶囊底栏 `CapsuleDock`（`CapsuleDock.kt`，参考 olbyine `LiquidTabBar` 与 legado `FloatingBottomBar`）：64dp 高、左右 18dp 悬浮的胶囊，选中指示胶囊用弹簧跟随；支持点按切换、左右拖动实时跟随、松手按速度惯性甩动到最近项、按压整体回弹；开启液态玻璃时整个胶囊为折射玻璃，指示胶囊带主色染色与高光。
+   - 设置页「材质」区新增开关并持久化（`Store.capsuleDock` → `Repository` → `AppViewModel` → `ThemeState.capsuleDock / IsCapsuleDock`）；关闭后恢复各界面原本的通栏底栏（`NavigationBar` / `MiuixNavigationBar` / `CouiNavigationBar`）。
+2. **液态玻璃引擎重写（`LiquidGlass.kt`）**
+   - 参考 olbyine `Backdrop.kt / GlassSystem.kt` 与 legado `MiuixBarEffects.kt / TopBarLiquidGlass.kt`：采样源在模糊后串联饱和度矩阵（vibrancy 1.55），AGSL 着色器升级为折射带 28dp、弯折 1.05、R/G/B 三通道色散 18%、新增重力感应受光方向（`rememberGlassLightState` + `TYPE_GRAVITY` 低通滤波）驱动边缘定向高光。
+   - 新增 `Modifier.glassBarBlur(edge)`：顶栏 / 底栏渐进模糊（模糊采样层 + 垂直渐变 DstIn 蒙版 + 玻璃染色 + 主色发丝线），滚动内容从栏下经过时有毛玻璃过渡。
+   - 玻璃本体、虹彩染色、镜面高光、内圈虹彩描边保留并加强；三档降级（Android 13+ AGSL / Android 12 模糊 + 饱和度 / Android 8–11 半透明）不变。
+3. **解决 Miuix / COUI 与液态玻璃打架**
+   - 开启液态玻璃时，Miuix / COUI 顶栏改用自绘 `GlassPageHeader`（带顶部渐进模糊），底栏走玻璃胶囊（关闭胶囊模式时原生导航栏改透明底色），Scaffold 容器透明、卡片走 `MiuixGlassCard` / `CouiGlassCard` 玻璃外壳；原生组件自带的底色、阴影不再与玻璃叠加冲突。关闭液态玻璃时恢复各自原生顶栏 / 底栏 / 卡片。
+4. **主界面完全重构（Material 3 界面，`MaterialApp.kt` / `AppCore.kt` / `CapsuleDock.kt`）**
+   - 新页头 `GlassPageHeader`：30sp ExtraBold 大标题 + 副标题 + 返回圆钮 + 品牌标，液态玻璃下带顶部渐进模糊。
+   - 发现页重排：胶囊玻璃搜索框（`BasicTextField` + 搜索图标 + 清空）配主色渐变「搜索」按钮；平台标签改为可横向滚动的玻璃胶囊；空态改为「热门搜索 / 最近搜索 / 音源状态」三张 24dp 圆角玻璃卡片；结果列表带结果计数与平台标签、加载更多改为胶囊按钮。
+   - 迷你播放条重做（`MiniPlayerBar`）：66dp 玻璃胶囊，底部新增 2.5dp 主色渐变播放进度条（参考 olbyine `MiniPlayerSurface`）。
+5. **歌词加大加粗（`PlayerScreen.kt`）**
+   - 当前句 31sp `FontWeight.Black`、放大 1.06、行高 40sp、字距 -0.5sp，加黑色柔光投影；非当前句 26sp（相邻句 `ExtraBold`、更远 `Bold`）、行高 34sp；译文 16.5sp `Bold`；保留 Apple Music 式递进高斯模糊（1.2 / 2.6 / 4.2 / 5.8dp，`Unbounded`，320ms 过渡）与透明度 0.62 / 0.36 / 0.22。
 
 ## v3.6-beta 更新亮点
 
@@ -148,8 +168,8 @@ S-Music 是一个个人使用的 Android 音乐播放器，采用 Kotlin + Jetpa
 
 ## 安装包
 
-- 正式签名版（推荐）：`dist/S-Music-v3.6-beta.apk`（已混淆压缩）
-- 调试版（可共存，含崩溃自动导出）：`dist/S-Music-v3.6-beta-debug.apk`（包名带 `.debug` 后缀）
+- 正式签名版（推荐）：`dist/S-Music-v3.7-beta.apk`（已混淆压缩）
+- 调试版（可共存，含崩溃自动导出）：`dist/S-Music-v3.7-beta-debug.apk`（包名带 `.debug` 后缀）
 - 校验值：`dist/SHA256SUMS.txt`
 
 安装：将 APK 传到 Android 手机（Android 8.0 及以上）后点击安装，首次播放时允许通知权限即可获得后台播放与锁屏控制。
@@ -241,16 +261,17 @@ gradlew.bat assembleRelease
 gradlew.bat testDebugUnitTest --tests "com.smusic.app.*"
 ```
 
-## 验证情况（v3.6-beta）
+## 验证情况（v3.7-beta）
 
-- `compileDebugKotlin` / `testDebugUnitTest` / `lintDebug` / `assembleDebug` / `assembleRelease` 全部通过；release APK 已签名并通过 `apksigner` 校验（证书 SHA-256 `6ad29729…531f`），`aapt2` 确认为 `versionCode=12 / versionName=3.6-beta`（debug 为 `3.6-beta-debug`，compileSdk 37，targetSdk 35）。
-- **17 个 JVM 单元测试全部通过**；`lintDebug` 0 error（51 条 warning 均为历史遗留的版本/依赖/未使用导入提示）。
-- 三套界面（Material 3 / Miuix / COUI）均为独立实现且全部由对应组件库（或 Material 3）搭建；液态玻璃采样源已改为仅氛围背景层，卡片 / 迷你播放条 / 播放页工具胶囊 / 关于页卡片均接入玻璃材质，独立关于页在三套界面下均可从「我的」与「设置」进入。
-- 构建环境没有可用的 Android 模拟器 / 真机，三套界面与液态玻璃的实际渲染效果尚未实机截图验证；建议先安装 **debug 版** 体验。
+- `compileDebugKotlin` / `testDebugUnitTest` / `lintDebug` / `assembleDebug` / `assembleRelease` 全部通过；release APK 已签名并通过 `apksigner` 校验（证书 SHA-256 `6ad29729…531f`），`aapt2` 确认为 `versionCode=13 / versionName=3.7-beta`（debug 为 `3.7-beta-debug`，compileSdk 37，targetSdk 35）。
+- **17 个 JVM 单元测试全部通过**；`lintDebug` 0 error（52 条 warning 均为历史遗留的版本/依赖/未使用导入提示）。
+- 三套界面（Material 3 / Miuix / COUI）均已接入胶囊底栏（可关闭）与液态玻璃顶栏 / 胶囊 / 卡片；液态玻璃开启时 Miuix / COUI 使用自绘玻璃顶栏与胶囊底栏，关闭时恢复原生组件；歌词已加大加粗并保留递进模糊。
+- 构建环境没有可用的 Android 模拟器 / 真机，三套界面、胶囊拖动手势与液态玻璃折射的实际渲染效果尚未实机验证；建议先安装 **debug 版** 体验。
 
 ## 版本历史
 
-- **v3.6-beta**（当前）：恢复并加强液态玻璃（采样源只取氛围背景层、AGSL 折射 26dp/0.85 + 色散 + vibrancy + 虹彩染色/内圈虹彩描边 + 镜面高光，播放页与 Miuix/COUI 卡片接入玻璃）；恢复 Apple Music 歌词粗体与递进高斯模糊；新增 Material / Miuix / COUI 三套独立「关于」页（Logo、版本、项目主页、检查更新、开源许可、第三方组件、免责声明、隐私、诊断日志）。
+- **v3.7-beta**（当前）：新增胶囊模式（三套界面共用悬浮胶囊底栏：弹簧指示器、点按 / 左右拖动 / 惯性甩动 / 按压回弹，可在设置 → 材质开关）；液态玻璃引擎重写（模糊后饱和度矩阵 + AGSL 三通道色散 / 折射 28dp / 1.05 + 重力感应定向受光 + 顶栏 / 底栏渐进模糊 `glassBarBlur`）；解决 Miuix / COUI 与玻璃打架（玻璃开启时自绘玻璃顶栏 + 玻璃胶囊 / 透明导航 + 玻璃卡片）；Material 主界面重构（大标题页头、胶囊搜索框、渐变搜索按钮、横向平台胶囊、热门 / 最近 / 音源卡片、带进度条的玻璃迷你播放条）；歌词加大加粗（31sp Black / 26sp ExtraBold / 译文 16.5sp Bold + 柔光阴影）。
+- **v3.6-beta**：恢复并加强液态玻璃（采样源只取氛围背景层、AGSL 折射 26dp/0.85 + 色散 + vibrancy + 虹彩染色/内圈虹彩描边 + 镜面高光，播放页与 Miuix/COUI 卡片接入玻璃）；恢复 Apple Music 歌词粗体与递进高斯模糊；新增 Material / Miuix / COUI 三套独立「关于」页（Logo、版本、项目主页、检查更新、开源许可、第三方组件、免责声明、隐私、诊断日志）。
 - **v3.5-beta**：UI 体系彻底重置 —— 三套彼此独立的专属界面（`MaterialApp` / `MiuixApp` / `CouiApp`，Miuix 与 COUI 整套界面分别由各自官方组件库搭建）；液态玻璃重置为中性玻璃材质开关（去掉彩色染色与外发光、深浅自适应、三档降级）；播放页按 Apple Music 重做（模糊封面背景、大圆角封面、细进度条、白色圆形播放键、玻璃工具胶囊、粗体递进模糊歌词、音质与待播队列弹层）。
 - **v3.4-beta**：界面体系重置 —— 液态玻璃改为独立「材质」开关并三档降级（Android 13+ AGSL 折射 / Android 12 模糊 / 低版本半透明）；Miuix `0.9.5-rc06` 与 COUI `2.3.0` 官方组件库真实接入（真实主题、顶栏、底栏、Tab、按钮、设置分组 / SwitchPreference / ArrowPreference、COUI 导航图标）；播放页重做为 Apple Music 风格；工具链升级至 Kotlin 2.5.0 / AGP 9.5.3 / Gradle 9.9.4 / compileSdk 37.2 / JDK 21。
 - **v3.3-beta**：底部导航改为发现 / 资料库 / 本地 / 我的；新增本地音乐扫描播放与「我的」页面；液态玻璃材质与背景重做（真实模糊 + 双层描边 + 高光内阴影 + 彩色外发光）；播放页控制坞与控件玻璃化、下滑收起、新进度条；Apple Music 左对齐歌词与递进模糊。

@@ -60,10 +60,12 @@ class MainActivity : ComponentActivity() {
         // 组合外先同步一次皮肤与材质开关，避免首帧读取到默认值后再切换导致闪动
         ThemeState.style = viewModel.uiStyle.value
         ThemeState.liquidGlass = viewModel.liquidGlass.value
+        ThemeState.capsuleDock = viewModel.capsuleDock.value
         setContent {
             val style by viewModel.uiStyle.collectAsStateWithLifecycle()
             val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
-            SMusicTheme(style, liquidGlass) {
+            val capsuleDock by viewModel.capsuleDock.collectAsStateWithLifecycle()
+            SMusicTheme(style, liquidGlass, capsuleDock) {
                 SMusicRoot(viewModel)
             }
             val view = LocalView.current
@@ -71,6 +73,7 @@ class MainActivity : ComponentActivity() {
             SideEffect {
                 ThemeState.style = style
                 ThemeState.liquidGlass = liquidGlass
+                ThemeState.capsuleDock = capsuleDock
                 val window = (view.context as? Activity)?.window ?: return@SideEffect
                 val controller = WindowCompat.getInsetsController(window, view)
                 controller.isAppearanceLightStatusBars = light

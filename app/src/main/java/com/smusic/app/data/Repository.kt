@@ -81,6 +81,9 @@ class MusicRepository(private val context: Context) {
     private val _liquidGlass = MutableStateFlow(store.liquidGlass)
     val liquidGlass: StateFlow<Boolean> = _liquidGlass.asStateFlow()
 
+    private val _capsuleDock = MutableStateFlow(store.capsuleDock)
+    val capsuleDock: StateFlow<Boolean> = _capsuleDock.asStateFlow()
+
     private val _resolveMode = MutableStateFlow(ResolveMode.of(store.resolveMode))
     val resolveMode: StateFlow<ResolveMode> = _resolveMode.asStateFlow()
 
@@ -95,6 +98,7 @@ class MusicRepository(private val context: Context) {
             store.ensureUiStyleMigrated()
             _uiStyle.value = UiStyle.of(store.uiStyle)
             _liquidGlass.value = store.liquidGlass
+            _capsuleDock.value = store.capsuleDock
             seedBuiltInIfNeeded()
             val active = _activeSourceId.value?.takeIf { id -> _sources.value.any { it.id == id } }
                 ?: _sources.value.firstOrNull()?.id
@@ -620,6 +624,11 @@ class MusicRepository(private val context: Context) {
     fun setLiquidGlass(enabled: Boolean) {
         _liquidGlass.value = enabled
         store.liquidGlass = enabled
+    }
+
+    fun setCapsuleDock(enabled: Boolean) {
+        _capsuleDock.value = enabled
+        store.capsuleDock = enabled
     }
 
     fun setResolveMode(mode: ResolveMode) {

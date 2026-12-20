@@ -52,6 +52,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val defaultQuality = repo.defaultQuality
     val uiStyle = repo.uiStyle
     val liquidGlass = repo.liquidGlass
+    val capsuleDock = repo.capsuleDock
     val resolveMode = repo.resolveMode
     val allowMatch = repo.allowMatch
 
@@ -205,6 +206,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setUiStyle(style: UiStyle) {
         repo.setUiStyle(style)
+    }
+
+    fun setCapsuleDock(enabled: Boolean) {
+        repo.setCapsuleDock(enabled)
     }
 
     fun setLiquidGlass(enabled: Boolean) {

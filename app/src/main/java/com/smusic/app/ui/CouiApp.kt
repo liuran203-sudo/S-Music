@@ -155,44 +155,56 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
     val colors = COUITheme.colorScheme
     val glass = IsGlassEnabled
     val backdrop = rememberGlassBackdropState()
+    val glassLight = rememberGlassLightState()
     val scrollBehavior = COUIScrollBehavior()
     val listScroll = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
 
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+    CompositionLocalProvider(LocalGlassBackdrop provides backdrop, LocalGlassLight provides glassLight) {
         Box(Modifier.fillMaxSize().background(colors.backgroundWithCard)) {
                 AmbientBackground(backdrop = backdrop) {
                     CouiScaffold(
                         modifier = Modifier.fillMaxSize(),
                         containerColor = if (glass) Color.Transparent else colors.backgroundWithCard,
                         topBar = {
-                            CouiTopAppBar(
-                                title = title,
-                                subtitle = subtitle,
-                                scrollBehavior = scrollBehavior,
-                                color = if (glass) Color.Transparent else colors.backgroundWithCard,
-                                titleColor = colors.labelPrimary,
-                                subtitleColor = colors.labelSecondaryVariant,
-                                navigationIcon = {
-                                    if (onBack != null) {
-                                        CouiIconButton(onClick = onBack) {
-                                            Icon(
-                                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                                contentDescription = "返回",
-                                                tint = colors.labelPrimary,
-                                                modifier = Modifier.size(22.dp)
-                                            )
+                            // 液态玻璃开启时改用自绘玻璃顶栏，避免 COUI 原生顶栏底色与玻璃叠加冲突
+                            if (glass) {
+                                GlassPageHeader(
+                                    title = title,
+                                    subtitle = subtitle,
+                                    onBack = onBack,
+                                    titleColor = colors.labelPrimary,
+                                    subtitleColor = colors.labelSecondary
+                                )
+                            } else {
+                                CouiTopAppBar(
+                                    title = title,
+                                    subtitle = subtitle,
+                                    scrollBehavior = scrollBehavior,
+                                    color = colors.backgroundWithCard,
+                                    titleColor = colors.labelPrimary,
+                                    subtitleColor = colors.labelSecondaryVariant,
+                                    navigationIcon = {
+                                        if (onBack != null) {
+                                            CouiIconButton(onClick = onBack) {
+                                                Icon(
+                                                    Icons.AutoMirrored.Rounded.ArrowBack,
+                                                    contentDescription = "返回",
+                                                    tint = colors.labelPrimary,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
+                                            }
                                         }
+                                    },
+                                    actions = {
+                                        Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
                                     }
-                                },
-                                actions = {
-                                    Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
-                                }
-                            )
+                                )
+                            }
                         },
                         bottomBar = {
                             Column {
                                 if (playerState.currentSong != null) {
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                                         CouiMiniPlayer(
                                             state = playerState,
                                             onOpen = onOpenPlayer,
@@ -201,14 +213,26 @@ fun CouiApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenPl
                                         )
                                     }
                                 }
-                                CouiNavigationBar(color = colors.backgroundWithCard) {
-                                    MainTab.entries.forEach { item ->
-                                        CouiNavigationBarItem(
-                                            selected = item == tab,
-                                            onClick = { selectTab(item) },
-                                            icon = item.icon,
-                                            label = item.label
-                                        )
+                                if (IsCapsuleDock) {
+                                    CapsuleDock(
+                                        selected = tab,
+                                        onSelect = selectTab,
+                                        accent = colors.primary,
+                                        onAccent = colors.onPrimary,
+                                        surfaceColor = colors.card,
+                                        itemColor = colors.labelPrimary,
+                                        mutedColor = colors.labelSecondary
+                                    )
+                                } else {
+                                    CouiNavigationBar(color = if (glass) Color.Transparent else colors.backgroundWithCard) {
+                                        MainTab.entries.forEach { item ->
+                                            CouiNavigationBarItem(
+                                                selected = item == tab,
+                                                onClick = { selectTab(item) },
+                                                icon = item.icon,
+                                                label = item.label
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1079,6 +1103,7 @@ private fun CouiSettings(
     val colors = COUITheme.colorScheme
     val style by viewModel.uiStyle.collectAsStateWithLifecycle()
     val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
+    val capsuleDock by viewModel.capsuleDock.collectAsStateWithLifecycle()
     val resolveMode by viewModel.resolveMode.collectAsStateWithLifecycle()
     val allowMatch by viewModel.allowMatch.collectAsStateWithLifecycle()
     val defaultQuality by viewModel.defaultQuality.collectAsStateWithLifecycle()
@@ -1120,6 +1145,14 @@ private fun CouiSettings(
                             onCheckedChange = { viewModel.setLiquidGlass(it) },
                             title = "液态玻璃",
                             summary = "叠加在任意界面之上的玻璃材质：Android 13+ 实时折射与模糊，Android 12 模糊，更低版本纯色降级"
+                        )
+                    }
+                    item {
+                        CouiSwitchPreference(
+                            checked = capsuleDock,
+                            onCheckedChange = { viewModel.setCapsuleDock(it) },
+                            title = "胶囊模式",
+                            summary = "底栏变成悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏"
                         )
                     }
                 }

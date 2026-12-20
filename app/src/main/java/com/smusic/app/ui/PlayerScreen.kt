@@ -79,6 +79,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -86,6 +87,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -131,11 +133,12 @@ fun PlayerScreen(
     val isFavorite = favorites.any { it.id == song.id }
     val lines = remember(lyricState.info, lyricState.songId) { LyricParser.parse(lyricState.info) }
     val glass = IsGlassEnabled
-    val backdrop = rememberGlassBackdropState(blurRadius = 20.dp)
+    val backdrop = rememberGlassBackdropState(blurRadius = 20.dp, saturation = 1.45f)
+    val glassLight = rememberGlassLightState()
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+    CompositionLocalProvider(LocalGlassBackdrop provides backdrop, LocalGlassLight provides glassLight) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -802,18 +805,18 @@ private fun AppleLyrics(
             val alpha by animateFloatAsState(
                 targetValue = when {
                     active -> 1f
-                    distance == 1 -> 0.52f
-                    distance == 2 -> 0.32f
-                    else -> 0.20f
+                    distance == 1 -> 0.62f
+                    distance == 2 -> 0.36f
+                    else -> 0.22f
                 },
                 animationSpec = tween(260),
                 label = "lyric_alpha"
             )
             val scale by animateFloatAsState(
                 targetValue = when {
-                    active -> 1.04f
+                    active -> 1.06f
                     distance == 1 -> 0.97f
-                    else -> 0.94f
+                    else -> 0.93f
                 },
                 animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
                 label = "lyric_scale"
@@ -822,10 +825,10 @@ private fun AppleLyrics(
             val blurRadius by animateFloatAsState(
                 targetValue = when {
                     active -> 0f
-                    distance == 1 -> 1.4f
-                    distance == 2 -> 3.0f
-                    distance == 3 -> 4.6f
-                    else -> 6.2f
+                    distance == 1 -> 1.2f
+                    distance == 2 -> 2.6f
+                    distance == 3 -> 4.2f
+                    else -> 5.8f
                 },
                 animationSpec = tween(320),
                 label = "lyric_blur"
@@ -848,19 +851,33 @@ private fun AppleLyrics(
                 Text(
                     line.text,
                     color = Color.White.copy(alpha = alpha),
-                    fontSize = if (active) 26.sp else 23.sp,
-                    fontWeight = if (active) FontWeight.Black else FontWeight.Bold,
-                    lineHeight = if (active) 34.sp else 30.sp,
-                    letterSpacing = (-0.3).sp
+                    fontSize = if (active) 31.sp else 26.sp,
+                    fontWeight = if (active) FontWeight.Black else if (distance == 1) FontWeight.ExtraBold else FontWeight.Bold,
+                    lineHeight = if (active) 40.sp else 34.sp,
+                    letterSpacing = if (active) (-0.5).sp else (-0.3).sp,
+                    style = TextStyle(
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = if (active) 0.55f else 0.32f),
+                            offset = Offset(0f, if (active) 4f else 2f),
+                            blurRadius = if (active) 20f else 10f
+                        )
+                    )
                 )
                 if (line.translation.isNotBlank() && active) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(
                         line.translation,
-                        color = Color.White.copy(alpha = 0.68f),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 21.sp
+                        color = Color.White.copy(alpha = 0.76f),
+                        fontSize = 16.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 23.sp,
+                        style = TextStyle(
+                            shadow = Shadow(
+                                color = Color.Black.copy(alpha = 0.45f),
+                                offset = Offset(0f, 2f),
+                                blurRadius = 10f
+                            )
+                        )
                     )
                 }
             }

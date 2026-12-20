@@ -293,6 +293,9 @@ object ThemeState {
     /** 液态玻璃开关（独立于界面风格）。 */
     var liquidGlass: Boolean by mutableStateOf(false)
 
+    /** 胶囊模式：底栏变为悬浮胶囊。 */
+    var capsuleDock: Boolean by mutableStateOf(true)
+
     /** Material 3 动态取色结果（Android 12+ 跟随壁纸），由 SMusicTheme 在 SideEffect 中写入。 */
     var materialScheme: ColorScheme? by mutableStateOf(null)
 
@@ -310,6 +313,7 @@ val IsMaterialStyle: Boolean get() = ThemeState.style == UiStyle.MATERIAL
 val IsGlassStyle: Boolean get() = ThemeState.liquidGlass
 /** 液态玻璃材质开关（真实材质渲染仅在开关开启时启用）。 */
 val IsGlassEnabled: Boolean get() = ThemeState.liquidGlass
+val IsCapsuleDock: Boolean get() = ThemeState.capsuleDock
 val IsMiuixStyle: Boolean get() = ThemeState.style == UiStyle.MIUIX
 val IsCouiStyle: Boolean get() = ThemeState.style == UiStyle.COUI
 
@@ -441,6 +445,7 @@ private fun appTypography(style: UiStyle): Typography {
 fun SMusicTheme(
     style: UiStyle = ThemeState.style,
     liquidGlass: Boolean = ThemeState.liquidGlass,
+    capsuleDock: Boolean = ThemeState.capsuleDock,
     content: @Composable () -> Unit
 ) {
     val dark = isSystemInDarkTheme()
@@ -458,6 +463,7 @@ fun SMusicTheme(
     SideEffect {
         ThemeState.systemDark = dark
         ThemeState.liquidGlass = glass
+        ThemeState.capsuleDock = capsuleDock
         ThemeState.materialScheme = materialScheme
         ThemeState.materialDark = dark
     }

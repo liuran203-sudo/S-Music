@@ -158,41 +158,53 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
     val colors = MiuixTheme.colorScheme
     val glass = IsGlassEnabled
     val backdrop = rememberGlassBackdropState()
+    val glassLight = rememberGlassLightState()
     val scrollBehavior = MiuixScrollBehavior()
     val listScroll = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
 
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+    CompositionLocalProvider(LocalGlassBackdrop provides backdrop, LocalGlassLight provides glassLight) {
         Box(Modifier.fillMaxSize().background(colors.surface)) {
                 AmbientBackground(backdrop = backdrop) {
                     MiuixScaffold(
                         modifier = Modifier.fillMaxSize(),
                         containerColor = if (glass) Color.Transparent else colors.surface,
                         topBar = {
-                            MiuixTopAppBar(
-                                title = title,
-                                subtitle = subtitle,
-                                scrollBehavior = scrollBehavior,
-                                navigationIcon = {
-                                    if (onBack != null) {
-                                        MiuixIconButton(onClick = onBack) {
-                                            Icon(
-                                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                                contentDescription = "返回",
-                                                tint = colors.onSurface,
-                                                modifier = Modifier.size(22.dp)
-                                            )
+                            // 液态玻璃开启时改用自绘玻璃顶栏，避免 Miuix 原生顶栏底色/阴影与玻璃叠加冲突
+                            if (glass) {
+                                GlassPageHeader(
+                                    title = title,
+                                    subtitle = subtitle,
+                                    onBack = onBack,
+                                    titleColor = colors.onSurface,
+                                    subtitleColor = colors.onSurfaceVariantSummary
+                                )
+                            } else {
+                                MiuixTopAppBar(
+                                    title = title,
+                                    subtitle = subtitle,
+                                    scrollBehavior = scrollBehavior,
+                                    navigationIcon = {
+                                        if (onBack != null) {
+                                            MiuixIconButton(onClick = onBack) {
+                                                Icon(
+                                                    Icons.AutoMirrored.Rounded.ArrowBack,
+                                                    contentDescription = "返回",
+                                                    tint = colors.onSurface,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
+                                            }
                                         }
+                                    },
+                                    actions = {
+                                        Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
                                     }
-                                },
-                                actions = {
-                                    Box(Modifier.padding(end = 16.dp)) { LogoMark(30.dp) }
-                                }
-                            )
+                                )
+                            }
                         },
                         bottomBar = {
                             Column {
                                 if (playerState.currentSong != null) {
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                                         MiuixMiniPlayer(
                                             state = playerState,
                                             onOpen = onOpenPlayer,
@@ -201,14 +213,26 @@ fun MiuixApp(viewModel: AppViewModel, onPlay: (List<Song>, Int) -> Unit, onOpenP
                                         )
                                     }
                                 }
-                                MiuixNavigationBar(color = colors.surface) {
-                                    MainTab.entries.forEach { item ->
-                                        MiuixNavigationBarItem(
-                                            selected = item == tab,
-                                            onClick = { selectTab(item) },
-                                            icon = item.icon,
-                                            label = item.label
-                                        )
+                                if (IsCapsuleDock) {
+                                    CapsuleDock(
+                                        selected = tab,
+                                        onSelect = selectTab,
+                                        accent = colors.primary,
+                                        onAccent = colors.onPrimary,
+                                        surfaceColor = colors.surface,
+                                        itemColor = colors.onSurface,
+                                        mutedColor = colors.onSurfaceVariantSummary
+                                    )
+                                } else {
+                                    MiuixNavigationBar(color = if (glass) Color.Transparent else colors.surface) {
+                                        MainTab.entries.forEach { item ->
+                                            MiuixNavigationBarItem(
+                                                selected = item == tab,
+                                                onClick = { selectTab(item) },
+                                                icon = item.icon,
+                                                label = item.label
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1043,6 +1067,7 @@ private fun MiuixSettings(
     val colors = MiuixTheme.colorScheme
     val style by viewModel.uiStyle.collectAsStateWithLifecycle()
     val liquidGlass by viewModel.liquidGlass.collectAsStateWithLifecycle()
+    val capsuleDock by viewModel.capsuleDock.collectAsStateWithLifecycle()
     val resolveMode by viewModel.resolveMode.collectAsStateWithLifecycle()
     val allowMatch by viewModel.allowMatch.collectAsStateWithLifecycle()
     val defaultQuality by viewModel.defaultQuality.collectAsStateWithLifecycle()
@@ -1075,6 +1100,12 @@ private fun MiuixSettings(
                 summary = "叠加在任意界面之上的玻璃材质：Android 13+ 实时折射与模糊，Android 12 模糊，更低版本纯色降级",
                 checked = liquidGlass,
                 onCheckedChange = { viewModel.setLiquidGlass(it) }
+            )
+            MiuixSwitchPreference(
+                title = "胶囊模式",
+                summary = "底栏变成悬浮胶囊，可左右拖动切换页面；关闭后恢复通栏底栏",
+                checked = capsuleDock,
+                onCheckedChange = { viewModel.setCapsuleDock(it) }
             )
         }
         MiuixSection("播放与解析") {
