@@ -95,7 +95,7 @@ fun SMusicRoot(viewModel: AppViewModel) {
         when (CurrentStyle) {
             UiStyle.MIUIX -> MiuixApp(viewModel = viewModel, onPlay = startPlay, onOpenPlayer = openPlayer)
             UiStyle.COUI -> CouiApp(viewModel = viewModel, onPlay = startPlay, onOpenPlayer = openPlayer)
-            else -> MaterialApp(viewModel = viewModel, onPlay = startPlay, onOpenPlayer = openPlayer)
+            else -> HomeApp(viewModel = viewModel, onPlay = startPlay, onOpenPlayer = openPlayer)
         }
 
         AnimatedVisibility(

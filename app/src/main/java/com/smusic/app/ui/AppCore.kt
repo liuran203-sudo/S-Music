@@ -71,7 +71,7 @@ import com.smusic.app.data.Quality
 import com.smusic.app.data.Song
 import com.smusic.app.player.PlayerUiState
 
-const val APP_VERSION = "v3.7-beta"
+const val APP_VERSION = "v3.8-beta"
 const val LOCAL_SOURCE = "local"
 
 enum class MainTab(val key: String, val label: String, val subtitle: String, val icon: ImageVector) {
@@ -219,6 +219,7 @@ fun AmbientBackground(
                 .matchParentSize()
                 .then(if (glass) Modifier.liquidBackdropSource(backdrop!!) else Modifier)
                 .drawBehind {
+                    drawRect(p.ink)
                     val w = size.width
                     val h = size.height
                     fun blob(color: Color, cx: Float, cy: Float, radius: Float, alpha: Float) {
