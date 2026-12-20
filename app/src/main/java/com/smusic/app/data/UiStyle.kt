@@ -2,9 +2,9 @@ package com.smusic.app.data
 
 /** 界面风格（皮肤）。三套风格分别基于各自真实组件库的版式、配色与组件。 */
 enum class UiStyle(val key: String, val label: String, val desc: String, val tag: String) {
-    MATERIAL("material", "Material 3", "Material You 动态取色 · M3 配色与组件", "默认"),
-    MIUIX("miuix", "Miuix", "HyperOS 组件库 · 大标题顶栏、16dp 卡片与通栏底栏", "Miuix"),
-    COUI("coui", "COUI", "ColorOS 17 组件库 · 24dp 卡片、分组偏好项与胶囊底栏", "COUI");
+    MATERIAL("material", "Material 3", "Material 3 极简界面 · 中性蓝配色、动态取色与 M3 组件", "默认"),
+    MIUIX("miuix", "Miuix", "Miuix 专属界面 · 整套界面由 HyperOS 组件库搭建：大标题折叠顶栏、16dp 卡片、通栏底栏与偏好项", "Miuix"),
+    COUI("coui", "COUI", "COUI 专属界面 · 整套界面由 ColorOS 17 组件库搭建：24dp 卡片、CardListGroup 偏好项分组与通栏底栏", "COUI");
 
     companion object {
         /** 旧版本中「液态玻璃」是独立风格，现已改为可叠加在任意风格上的开关。 */
