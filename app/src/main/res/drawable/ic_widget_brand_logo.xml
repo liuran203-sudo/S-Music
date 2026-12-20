@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面小组件品牌标志：S-Music 音符。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="16dp"
     android:height="16dp"
-    android:viewportWidth="134"
-    android:viewportHeight="134">
-    <group
-        android:translateX="-18"
-        android:translateY="-29">
-        <path
-            android:fillColor="@color/widget_fg"
-            android:pathData="M149,56.5V34.5V32L84,46.5L82.5,116.5L43,125.5V159.38L104,146L105.5,66L149,56.5Z"
-            android:strokeWidth="6"
-            android:strokeColor="@color/widget_fg"
-            android:strokeLineJoin="round" />
-    </group>
+    android:viewportWidth="106"
+    android:viewportHeight="106">
+    <path
+        android:fillColor="@color/widget_fg"
+        android:pathData="M9,83 a17,12 0 1,0 34,0 a17,12 0 1,0 -34,0 Z M60,75 a17,12 0 1,0 34,0 a17,12 0 1,0 -34,0 Z M39,13 L46,13 L46,81 L39,81 Z M90,5 L97,5 L97,73 L90,73 Z M39,11 L97,1 L97,17 L39,27 Z" />
 </vector>

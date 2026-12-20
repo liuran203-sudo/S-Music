@@ -15,8 +15,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -120,34 +123,17 @@ private const val SplashWaitFallbackMs = 120L
 // 按 View 尺寸算会把应用内 Logo 缩小近 1.8 倍（上一版就是这样，
 // 表现为"首屏偏大 + 进入后变小"）。所以尺寸一律不取实测值。
 
-/** 字形目标宽度（dp）。取自首屏真机实测值；Compose 侧直接用它。 */
-private const val LogoGlyphDp = 56f
+/** 字形目标宽度（dp）。与系统闪屏 drawable 的占空比一致（88/532 × 288dp）。 */
+private const val LogoGlyphDp = 47.6f
 
 /** 系统闪屏图标容器边长（dp）。与 `ic_splash_logo.xml` 的 width/height 一致。 */
 private const val SplashBoxDp = 288f
 
-/** `ic_splash_logo.xml` 的 viewport 边长（path 单位）；字形占 GlyphWidthUnits/本值。 */
+/** `ic_splash_logo.xml` 的 viewport 边长（path 单位）。 */
 private const val SplashViewport = 532f
 
-/** 字形在自身坐标系里的宽度（path 单位，即 149 - 43）。 */
-private const val GlyphWidthUnits = 106f
-
-/** Logo 轮廓顶点（来自 `ic_launcher_foreground.xml` 的 pathData）。 */
-private val LogoPoints = floatArrayOf(
-    149f, 56.5f,
-    149f, 34.5f,
-    149f, 32f,
-    84f, 46.5f,
-    82.5f, 116.5f,
-    43f, 125.5f,
-    43f, 159.38f,
-    104f, 146f,
-    105.5f, 66f
-)
-
-/** 轮廓包围盒中心（viewport 单位）：缩放围绕它进行，Logo 才会原地长。 */
-private const val LogoCenterX = 96f
-private const val LogoCenterY = 95.69f
+/** 字形在自身坐标系里的宽度（音符横向 -44..44，共 88 单位）。 */
+private const val GlyphWidthUnits = 88f
 
 /** 内容块上浮距离（dp）。 */
 private const val RevealLiftDp = 16f
@@ -301,8 +287,7 @@ fun LaunchCurtain(
     // 它是"页面自己的底色"，不是品牌色：这样底色淡去时画面不变，交接天然无缝。
     val surface = background withNight backgroundDark
     // Logo 恒为品牌红：浅色白底、深色黑底上都是同一个 Logo，不做任何反色。
-    val logoColor = primary
-    val logoPath = remember { Path() }
+    val logoColor = Color(0xFF7C3AED)
 
     Box(
         modifier = modifier
@@ -336,26 +321,45 @@ fun LaunchCurtain(
                         size.width / 2f,
                         size.height / 2f + liftDp * density
                     )
-                    drawPath(
-                        path = buildLogoPath(logoPath, center, unitPx),
-                        color = logoColor.copy(alpha = alpha)
-                    )
+                    drawSmusicNote(center, unitPx, logoColor.copy(alpha = alpha))
                 }
             }
     )
 }
 
-/** 按 viewport 单位换算出的 [unitPx] 构造 Logo 轮廓 Path。 */
-private fun buildLogoPath(path: Path, center: Offset, unitPx: Float): Path {
-    return path.apply {
-        rewind()
-        for (i in LogoPoints.indices step 2) {
-            val x = center.x + (LogoPoints[i] - LogoCenterX) * unitPx
-            val y = center.y + (LogoPoints[i + 1] - LogoCenterY) * unitPx
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
+/** 绘制 S-Music 自绘双八分音符标志（与 ic_splash_logo.xml 同形）。 */
+private fun DrawScope.drawSmusicNote(center: Offset, u: Float, color: Color) {
+    // 左右符头
+    drawOval(
+        color = color,
+        topLeft = Offset(center.x - 44f * u, center.y + 18f * u),
+        size = Size(34f * u, 24f * u),
+    )
+    drawOval(
+        color = color,
+        topLeft = Offset(center.x + 7f * u, center.y + 10f * u),
+        size = Size(34f * u, 24f * u),
+    )
+    // 符干
+    drawRect(
+        color = color,
+        topLeft = Offset(center.x - 14f * u, center.y - 40f * u),
+        size = Size(7f * u, 68f * u),
+    )
+    drawRect(
+        color = color,
+        topLeft = Offset(center.x + 37f * u, center.y - 48f * u),
+        size = Size(7f * u, 68f * u),
+    )
+    // 符梁
+    val beam = Path().apply {
+        moveTo(center.x - 14f * u, center.y - 42f * u)
+        lineTo(center.x + 44f * u, center.y - 52f * u)
+        lineTo(center.x + 44f * u, center.y - 36f * u)
+        lineTo(center.x - 14f * u, center.y - 26f * u)
         close()
     }
+    drawPath(beam, color)
 }
 
 /**

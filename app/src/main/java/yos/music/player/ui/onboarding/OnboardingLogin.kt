@@ -780,7 +780,7 @@ private suspend fun saveQrToGallery(context: android.content.Context, bitmap: Bi
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
                 put(
                     MediaStore.Images.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_PICTURES}/Sonify"
+                    "${Environment.DIRECTORY_PICTURES}/S-Music"
                 )
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }

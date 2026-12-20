@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S-Music 设置预览横幅（替代旧品牌素材）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="412dp"
+    android:height="230dp"
+    android:viewportWidth="412"
+    android:viewportHeight="230">
+    <path android:pathData="M0,0 L412,0 L412,230 L0,230 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="412"
+                android:endY="230"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF4338CA" />
+                <item android:offset="0.5" android:color="#FF7C3AED" />
+                <item android:offset="1" android:color="#FFDB2777" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#1FFFFFFF"
+        android:pathData="M412,0 A120,120 0 0,1 292,120 A120,120 0 0,1 412,240 Z" />
+    <path
+        android:fillColor="#14FFFFFF"
+        android:pathData="M0,230 A96,96 0 0,0 96,134 L0,134 Z" />
+    <group
+        android:scaleX="0.62"
+        android:scaleY="0.62"
+        android:translateX="173"
+        android:translateY="82">
+        <path
+            android:fillColor="#E6FFFFFF"
+            android:pathData="M9,83 a17,12 0 1,0 34,0 a17,12 0 1,0 -34,0 Z" />
+        <path
+            android:fillColor="#E6FFFFFF"
+            android:pathData="M60,75 a17,12 0 1,0 34,0 a17,12 0 1,0 -34,0 Z" />
+        <path
+            android:fillColor="#E6FFFFFF"
+            android:pathData="M39,13 L46,13 L46,81 L39,81 Z" />
+        <path
+            android:fillColor="#E6FFFFFF"
+            android:pathData="M90,5 L97,5 L97,73 L90,73 Z" />
+        <path
+            android:fillColor="#E6FFFFFF"
+            android:pathData="M39,11 L97,1 L97,17 L39,27 Z" />
+    </group>
+</vector>

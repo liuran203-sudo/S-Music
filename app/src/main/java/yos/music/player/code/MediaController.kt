@@ -3591,8 +3591,8 @@ class YosPlaybackService : MediaSessionService() {
         */
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "Sonify Media Control"
-            val descriptionText = "Sonify Media Control Notification Channel"
+            val name = "S-Music 播放控制"
+            val descriptionText = "S-Music 播放控制通知"
             // 渠道重要性创建后不可改：熄屏播放中断的根因是 OEM 省电冻结，无声（NONE）渠道
             // 会让前台服务存在感极低；V2 渠道用 LOW（不发声但正常展示），并清理旧渠道。
             val importance = NotificationManager.IMPORTANCE_LOW

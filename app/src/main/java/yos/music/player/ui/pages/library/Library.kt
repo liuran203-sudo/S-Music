@@ -98,23 +98,6 @@ private fun ClassicLibrary(
         Title(
             title = stringResource(id = R.string.page_library_title),
             extraTopPadding = 37.dp,
-            leftBarIcon = {
-                yos.music.player.ui.widgets.basic.SonifyHeaderAction(
-                    actionKey = "profile",
-                    visualKey = listOf(KugouProfileState.avatarUrl, KugouAccountState.userid, isLoggedIn, isVip),
-                    groupKey = "profile",
-                    glassHosted = false,
-                ) {
-                KugouProfileAvatarButton(
-                    isLoggedIn = isLoggedIn,
-                    nickname = KugouProfileState.nickname ?: vipDetail?.nickname,
-                    userid = KugouAccountState.userid,
-                    isVip = isVip,
-                    onClick = { navController.toUI(UI.Settings.KugouLogin) },
-                    avatarUrl = KugouProfileState.avatarUrl
-                )
-                }
-            },
             rightBarIcon = {
                 TitleBarIcon(
                     icon = Icons.Filled.MoreVert,
@@ -229,15 +212,6 @@ private fun ClassicLibrary(
                             navController.toUI(UI.CollectedAlbums)
                         }
 
-                        if (!BottomBarLayoutStore.isTabVisible(BottomBarTabId.Gallery)) {
-                            LibraryDivider()
-                            SmallLabelItem(
-                                icon = painterResource(id = R.drawable.ic_photo),
-                                // 原图的留白比资料库专用图标少，保持 40dp 栏宽，图形宽约 22dp。
-                                iconPadding = 7.dp,
-                                label = stringResource(id = R.string.page_music_gallery_title)
-                            ) { onOpenGallery() }
-                        }
                     }
 
                     // 私人电台入口暂时隐藏（加载体验待优化）。恢复时取消注释即可，

@@ -18,7 +18,6 @@ import yos.music.player.ui.pages.settings.extend.statusBarLyric.LyricGetter
 import yos.music.player.ui.pages.settings.library.LibraryOverview
 import yos.music.player.ui.pages.settings.others.About
 import yos.music.player.ui.pages.settings.others.Acknowledgements
-import yos.music.player.ui.pages.settings.others.DonateSupport
 import yos.music.player.ui.pages.settings.performance.LyricMotionSetting
 import yos.music.player.ui.pages.settings.performance.LyricSetting
 import yos.music.player.ui.pages.settings.performance.NotificationSetting
@@ -48,7 +47,6 @@ fun NavGraphBuilder.settingsGraph(
     composable(UI.Settings.OnlineQualitySetting) { PlaybackAudioSetting(navController) }
     composable(UI.Settings.About) { About(navController) }
     composable(UI.Settings.Acknowledgements) { Acknowledgements(navController) }
-    composable(UI.Settings.DonateSupport) { DonateSupport(navController) }
     composable(UI.Settings.MediaCodec) { MediaCodec(navController) }
     composable(UI.Settings.LyricSetting) { LyricSetting(navController) }
     composable(UI.Settings.SourcesSetting) { yos.music.player.ui.pages.settings.SourcesSetting(navController) }

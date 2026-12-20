@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S-Music 自绘音符标志（106×106 坐标系，双八分音符）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="106dp"
+    android:height="106dp"
+    android:viewportWidth="106"
+    android:viewportHeight="106">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9,83 a17,12 0 1,0 34,0 a17,12 0 1,0 -34,0 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M60,75 a17,12 0 1,0 34,0 a17,12 0 1,0 -34,0 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,13 L46,13 L46,81 L39,81 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M90,5 L97,5 L97,73 L90,73 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,11 L97,1 L97,17 L39,27 Z" />
+</vector>

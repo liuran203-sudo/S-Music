@@ -52,13 +52,7 @@ fun LibraryNavHost(
                 Library(
                     navController = navController,
                     onOpenSettings = { navigator.openSettings(HouseId.Library) },
-                    onOpenGallery = {
-                        if (BottomBarLayoutStore.isTabVisible(BottomBarTabId.Gallery)) {
-                            navigator.openGallery()
-                        } else {
-                            navController.navigate(UI.MusicGallery) { launchSingleTop = true }
-                        }
-                    },
+                    onOpenGallery = {},
                     onOpenOnlinePlaylist = { selection -> navController.navigate(selection.toRoute()) }
                 )
             }

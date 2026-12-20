@@ -20,16 +20,16 @@
     <string name="online_playlist_loaded_progress">已載入 %1$d / %2$d</string>
     <string name="settings_online_title">線上音樂</string>
     <string name="library_section_local">本地音樂</string>
-    <string name="home_online_search_desc">搜尋酷狗音樂</string>
-    <string name="home_online_playlists_desc">瀏覽你的酷狗歌單</string>
+    <string name="home_online_search_desc">搜尋歌曲</string>
+    <string name="home_online_playlists_desc">瀏覽線上歌單</string>
     <string name="settings_online_kugou_account">酷狗帳號</string>
     <string name="kugou_login_status_logged_in">已登入</string>
     <string name="kugou_login_status_not_logged_in">未登入</string>
     <string name="kugou_login_credentials_rejected">登入憑據已失效</string>
     <string name="kugou_login_credentials_rejected_desc">點擊重新登入</string>
     <string name="playback_block_title">播放被風控攔截</string>
-    <string name="playback_block_message_verify">酷狗要求先完成一次人機驗證，才會回傳播放位址。驗證通過後會自動繼續播放。</string>
-    <string name="playback_block_message_none">酷狗暫時拒絕回傳播放位址，且沒有提供可完成的驗證入口。可以重新登入後再試，或稍後重試。</string>
+    <string name="playback_block_message_verify">目前音源要求先完成一次人機驗證，才會回傳播放位址。驗證通過後會自動繼續播放。</string>
+    <string name="playback_block_message_none">目前音源暫時拒絕回傳播放位址，且沒有提供可完成的驗證入口。可以稍後重試。</string>
     <string name="playback_block_action_verify">去驗證</string>
     <string name="playback_block_action_login">重新登入</string>
     <string name="playback_block_action_retry">重試</string>
@@ -71,7 +71,7 @@
     <string name="kugou_logout">登出</string>
     <string name="kugou_logout_confirm">確定要登出酷狗帳號嗎？</string>
     <string name="settings_upload_listening_duration_title">上傳聽歌時長</string>
-    <string name="settings_upload_listening_duration_desc">登入酷狗後，線上歌曲的收聽時長會同步到酷狗帳號以累計聽歌等級，並在開播時上報播放歷史</string>
+    <string name="settings_upload_listening_duration_desc">線上歌曲的收聽時長會同步到帳號，並在開播時上報播放歷史</string>
     <string name="settings_listening_total">累計聽歌時長</string>
     <string name="settings_listening_unreported">未上報</string>
     <string name="settings_listening_refresh">重新拉取伺服器時長</string>
@@ -80,7 +80,7 @@
     <string name="page_discovery_title">新發現</string>
     <string name="page_search_title">搜尋</string>
     <string name="page_favorites_title">喜愛</string>
-    <string name="favorites_not_found">找不到「我喜歡」歌單，請先登入酷狗帳號</string>
+    <string name="favorites_not_found">還沒有收藏歌曲，點歌曲上的紅心即可收藏。</string>
     <string name="search_type_song">歌曲</string>
     <string name="search_type_artist">歌手</string>
     <string name="search_type_album">專輯</string>
@@ -138,7 +138,7 @@
     <string name="online_album_more_placeholder">更多操作（待補充）</string>
     <string name="online_albums_empty">尚未收藏專輯</string>
     <string name="online_albums_search_empty">沒有符合的專輯</string>
-    <string name="online_albums_login_tip">登入酷狗後可查看資料庫中的專輯</string>
+    <string name="online_albums_login_tip">登入後可查看資料庫中的專輯</string>
     <string name="album_collect_add">加入資料庫</string>
     <string name="album_collect_remove">已加入資料庫</string>
     <!-- 專輯詳情頁右上「更多」選單中的收藏項 -->
@@ -172,7 +172,7 @@
     <string name="library_daily_play">播放</string>
     <string name="library_daily_count_fmt">今日 %1$d 首</string>
     <string name="library_daily_empty">每日推薦歌曲將顯示在這裡</string>
-    <string name="library_fm_kicker">私人電台 · 音樂畫廊</string>
+    <string name="library_fm_kicker">私人電台 · 為你推薦</string>
     <string name="library_fm_heading">漫遊電台</string>
     <string name="library_fm_enter_gallery">進入畫廊</string>
     <string name="library_fm_list">列表</string>
@@ -189,17 +189,17 @@
     <string name="library_ctx_unpin">取消置頂</string>
     <string name="library_ctx_play_next">插播到下一首</string>
     <string name="library_ctx_remove">移出資料庫</string>
-    <string name="library_profile_title_guest">未登入酷狗帳號</string>
+    <string name="library_profile_title_guest">未登入</string>
     <string name="library_profile_guest_desc">登入後同步線上歌單、關注藝人與收藏專輯</string>
-    <string name="library_profile_connected_fmt">酷狗帳號已連線 · %1$d 個歌單 · %2$d 位藝人</string>
+    <string name="library_profile_connected_fmt">已登入 · %1$d 個歌單 · %2$d 位藝人</string>
     <string name="library_profile_rejected">登入憑證已失效，請重新登入</string>
     <string name="library_profile_sync">同步線上歌單與收藏</string>
-    <string name="library_profile_manage">管理酷狗帳號與音質</string>
-    <string name="library_profile_login">登入酷狗帳號</string>
+    <string name="library_profile_manage">播放與音質設定</string>
+    <string name="library_profile_login">登入帳號</string>
     <string name="library_profile_synced">已觸發雲端同步</string>
     <string name="library_menu_create_playlist">新增播放清單</string>
     <string name="library_menu_settings">資料庫設定</string>
-    <string name="library_collection_login_hint">登入酷狗帳號後即可檢視你的歌單與收藏專輯</string>
+    <string name="library_collection_login_hint">登入後即可檢視你的歌單與收藏專輯</string>
     <string name="library_collection_empty">暫無歌單或收藏專輯</string>
     <string name="library_collection_sub_own">自建歌單 · %1$d 首</string>
     <string name="library_collection_sub_collected">收藏歌單 · %1$d 首</string>
@@ -273,7 +273,7 @@
     <string name="settings_extend_statusbarlyric">狀態欄歌詞</string>
     <string name="settings_others">其它</string>
     <string name="settings_others_about">關於</string>
-    <string name="settings_others_about_desc">關於 Sonify。</string>
+    <string name="settings_others_about_desc">關於 S-Music。</string>
     <string name="settings_storage_data_storage">資料與儲存</string>
     <string name="settings_storage_manage_desc">管理 App 儲存空間佔用。</string>
     <string name="settings_storage_usage">儲存空間用量</string>
@@ -335,8 +335,8 @@
     <string name="settings_others_statusbarlyric_debug_send_lyric">歌詞測試</string>
     <string name="settings_others_statusbarlyric_debug_clear_lyric">清空當前歌詞</string>
     <string name="settings_others_statusbarlyric_basic_status">Hook 狀態</string>
-    <string name="settings_others_statusbarlyric_basic_status_enabled">Sonify 處於 Hook 狀態。</string>
-    <string name="settings_others_statusbarlyric_basic_status_disabled">Sonify 處於未 Hook 狀態。</string>
+    <string name="settings_others_statusbarlyric_basic_status_enabled">S-Music 處於 Hook 狀態。</string>
+    <string name="settings_others_statusbarlyric_basic_status_disabled">S-Music 處於未 Hook 狀態。</string>
     <string name="settings_lyricon_provider_switch">啟用 LyricProvider（詞幕）</string>
     <string name="settings_lyricon_provider_status">連線狀態</string>
     <string name="settings_lyricon_provider_status_disabled">未啟用</string>
@@ -347,7 +347,7 @@
     <string name="settings_lyricon_provider_translation">顯示翻譯歌詞</string>
     <string name="settings_lyricon_provider_roma">顯示羅馬音</string>
     <string name="settings_lyricon_provider_help_title">使用說明</string>
-    <string name="settings_lyricon_provider_help_desc">在 LyricProvider / 詞幕中啟用 Sonify，再從歌詞展示端訂閱 Sonify。支援同步逐字歌詞、播放狀態、進度和拖曳跳轉。</string>
+    <string name="settings_lyricon_provider_help_desc">在 LyricProvider / 詞幕中啟用 S-Music，再從歌詞展示端訂閱 S-Music。支援同步逐字歌詞、播放狀態、進度和拖曳跳轉。</string>
     <string name="tip_scan_finished">掃描完畢，共 %d 首歌曲。</string>
     <string name="settings_general">一般</string>
     <string name="settings_diagnostics">診斷</string>
@@ -481,7 +481,7 @@
     <string name="settings_performance_battery_title">電池最佳化豁免</string>
     <string name="settings_performance_battery_desc_on">已加入電池最佳化白名單</string>
     <string name="settings_performance_battery_desc_off">未豁免，點按申請（背景播放更穩定）</string>
-    <string name="settings_performance_battery_miui_hint">小米/紅米（HyperOS）還請在 系統設定→應用程式管理→Sonify→省電策略 設為「無限制」，並允許自動啟動，否則熄屏後播放仍可能被凍結。</string>
+    <string name="settings_performance_battery_miui_hint">小米/紅米（HyperOS）還請在 系統設定→應用程式管理→S-Music→省電策略 設為「無限制」，並允許自動啟動，否則熄屏後播放仍可能被凍結。</string>
     <string name="settings_performance_notification_basic">基本</string>
     <string name="settings_performance_ui_notification_basic_enable_icon_title">額外的媒體按鈕</string>
     <string name="settings_performance_ui_notification_basic_enable_icon_desc">啟用除基本播放狀態以外的其它媒體按鈕（如循環模式、隨機模式等）</string>
@@ -567,7 +567,7 @@
     <string name="personal_fm_refresh">換一批</string>
     <string name="artist_detail_follow">關注</string>
     <string name="artist_detail_unfollow">已關注</string>
-    <string name="online_artists_login_tip">登入酷狗帳號後查看你關注的歌手</string>
+    <string name="online_artists_login_tip">登入後可查看你關注的歌手</string>
     <string name="online_artists_empty">還沒有關注的歌手</string>
     <string name="artist_detail_songs">%1$d 首歌曲</string>
     <string name="artist_detail_albums">%1$d 張專輯</string>
@@ -585,7 +585,7 @@
 
     <string name="online_playlists_pending_creating">建立中…</string>
     <string name="online_playlists_pending_failed">建立未成功</string>
-    <string name="online_playlist_pending_creating">歌單正在酷狗建立，歌曲變更會自動同步。</string>
+    <string name="online_playlist_pending_creating">歌單正在建立，歌曲變更會自動同步。</string>
     <string name="online_playlist_pending_failed">歌單建立未成功，你的變更已保留。</string>
     <string name="online_playlist_pending_retry">重試建立</string>
     <string name="online_playlist_pending_empty">還沒有歌曲，點下方「新增歌曲」加歌吧。</string>
@@ -736,7 +736,7 @@
     <string name="add_to_playlist_load_failed">歌單載入失敗</string>
     <string name="add_to_playlist_loading">載入中…</string>
     <string name="add_to_playlist_empty">暫無可用歌單</string>
-    <string name="add_to_playlist_login_required">請先登入酷狗帳號</string>
+    <string name="add_to_playlist_login_required">請先登入帳號</string>
     <string name="add_to_playlist_song_count">%1$d 首</string>
     <string name="add_to_playlist_back">返回</string>
     <!-- 歌曲列選單的其它動作 -->
@@ -757,7 +757,7 @@
     <string name="song_menu_not_interested_failed">標記失敗，請稍後再試</string>
     <string name="song_menu_cancel_not_interested">取消不感興趣</string>
     <string name="song_menu_not_interested_removed">已取消不感興趣</string>
-    <string name="song_menu_login_required">請先登入酷狗帳號</string>
+    <string name="song_menu_login_required">請先登入帳號</string>
 
     <string name="playlist_collect_add">收藏歌單</string>
     <string name="playlist_collect_remove">取消收藏</string>
@@ -775,8 +775,8 @@
     <string name="vocal_separation_ratio">人聲 %1$d%%</string>
     <!-- 首次啟動引導 -->
     <string name="onboarding_hello_greeting">歡迎使用</string>
-    <string name="onboarding_hello_brand" translatable="false">Sonify</string>
-    <string name="onboarding_hello_body">本地音樂與酷狗曲庫，放進同一個播放器裡無縫接著聽。</string>
+    <string name="onboarding_hello_brand" translatable="false">S-Music</string>
+    <string name="onboarding_hello_body">本地音樂與線上曲庫，放進同一個播放器裡無縫接著聽。</string>
     <string name="onboarding_hello_start">開始</string>
     <string name="onboarding_next">下一步</string>
 
@@ -849,7 +849,7 @@
     <string name="onboarding_done_title">你好</string>
     <string name="onboarding_done_desc">在開始聽歌前，順手把本地音樂庫也接進來。</string>
     <string name="onboarding_done_cap_1">雙音源統一曲庫</string>
-    <string name="onboarding_done_cap_1_desc">酷狗收藏與本機音訊檔混合排序，不再來回切 App。</string>
+    <string name="onboarding_done_cap_1_desc">線上收藏與本機音訊檔混合排序，不再來回切 App。</string>
     <string name="onboarding_done_cap_2">逐字動態歌詞</string>
     <string name="onboarding_done_cap_2_desc">唱到哪一拍亮到哪一個字，支援無損音質與動態背景。</string>
     <string name="onboarding_done_start">開始聽歌</string>
@@ -875,9 +875,9 @@
     <string name="settings_performance_ui_glass_diffusion_reset">重設為預設（50%）</string>
 
     <!-- 桌面小工具 -->
-    <string name="widget_4x2_name">Sonify 播放器 (4×2)</string>
-    <string name="widget_4x1_name">Sonify 膠囊條 (4×1)</string>
-    <string name="widget_2x2_name">Sonify 方卡 (2×2)</string>
+    <string name="widget_4x2_name">S-Music 播放器 (4×2)</string>
+    <string name="widget_4x1_name">S-Music 膠囊條 (4×1)</string>
+    <string name="widget_2x2_name">S-Music 方卡 (2×2)</string>
     <string name="widget_4x2_desc">液態玻璃音樂播放器，支援四態播放模式與最近佇列翻頁。</string>
     <string name="widget_4x1_desc">緊湊液態玻璃控制條，隨時播放或切歌。</string>
     <string name="widget_2x2_desc">方形液態玻璃卡片，呈現封面與快捷控制。</string>
@@ -893,8 +893,8 @@
     <string name="widget_cd_prev_page">上一頁</string>
     <string name="widget_cd_next_page">下一頁</string>
     <string name="widget_cd_album_art">專輯封面</string>
-    <string name="widget_no_track_title">Sonify</string>
-    <string name="widget_no_track_artist">輕觸開啟 Sonify</string>
+    <string name="widget_no_track_title">S-Music</string>
+    <string name="widget_no_track_artist">輕觸開啟 S-Music</string>
     <string name="settings_performance_lyric_preview_shared">預覽：共享字號（豎屏 / 橫屏）</string>
     <string name="settings_performance_lyric_preview_option_portrait">豎屏</string>
     <string name="settings_performance_lyric_preview_option_landscape">橫屏</string>
@@ -1006,7 +1006,7 @@
     <string name="donate_status_cached_hours">離線快取 · %1$d小時前</string>
     <string name="donate_status_cached_days">離線快取 · %1$d天前</string>
     <string name="donate_status_error">連線失敗</string>
-    <string name="donate_hero_tagline">純粹、免費、無廣告。每一份贊賞，都在讓 Sonify 變得更動聽。</string>
+    <string name="donate_hero_tagline">純粹、免費、無廣告。每一份贊賞，都在讓 S-Music 變得更動聽。</string>
     <string name="donate_metric_supporters">支持者</string>
     <string name="donate_metric_supporters_value">%1$d 位</string>
     <string name="donate_metric_supporters_sub">感謝同行</string>
@@ -1024,14 +1024,14 @@
     <string name="donate_recent_count">共 %1$d 筆</string>
     <string name="donate_qr_section_header">贊賞開發者</string>
     <string name="donate_qr_section_subtitle">XiaoZhi 的贊賞碼</string>
-    <string name="donate_blessing_title">謝謝你讓 Sonify 走得更遠</string>
-    <string name="donate_blessing_body">Sonify 由個人在業餘時間持續打磨，始終純粹、免費、無廣告。無論贊賞與否，都祝你聽歌愉快，生活常有好迴響。</string>
+    <string name="donate_blessing_title">謝謝你讓 S-Music 走得更遠</string>
+    <string name="donate_blessing_body">S-Music 由個人在業餘時間持續打磨，始終純粹、免費、無廣告。無論贊賞與否，都祝你聽歌愉快，生活常有好迴響。</string>
     <string name="donate_btn_save_qr">儲存贊賞碼</string>
     <string name="donate_btn_open_wechat">微信掃一掃</string>
     <string name="donate_btn_save_qr_short">儲存至相簿</string>
     <string name="donate_btn_open_wechat_short">前往微信掃一掃</string>
     <string name="donate_sheet_title">贊賞支持</string>
-    <string name="donate_sheet_desc">感謝你的寶貴支持，這會助力持續開發，讓 Sonify 更好用！贊賞後你的暱稱與祝福將同步展示在榜單上。</string>
+    <string name="donate_sheet_desc">感謝你的寶貴支持，這會助力持續開發，讓 S-Music 更好用！贊賞後你的暱稱與祝福將同步展示在榜單上。</string>
     <string name="donate_footer_note">榜單由雲端同步並於本機快取，離線時仍可瀏覽上次更新內容；如有署名遺漏，歡迎聯繫開發者。</string>
     <string name="donate_empty_title">尚無贊賞記錄</string>
     <string name="donate_empty_desc">成為第一位在榜單留下名字與祝福的朋友吧。</string>
@@ -1040,7 +1040,7 @@
     <string name="donate_retry">重試</string>
     <string name="donate_anonymous">匿名支持者</string>
     <string name="donate_initial_fallback">友</string>
-    <string name="donate_toast_saved">已儲存贊賞碼至相簿 Pictures/Sonify</string>
+    <string name="donate_toast_saved">已儲存贊賞碼至相簿 Pictures/S-Music</string>
     <string name="donate_toast_save_failed">儲存失敗，請直接截圖使用</string>
     <string name="donate_toast_wechat_not_found">未偵測到微信，已為您儲存贊賞碼至相簿</string>
     <string name="donate_toast_sync_failed">重新整理失敗，請檢查網路連線</string>
@@ -1101,7 +1101,7 @@
     <string name="settings_playback_lyric_layout_bottom_header">底部資訊</string>
     <string name="settings_playback_section_controls">介面元素</string>
     <string name="settings_playback_preview_sample_title">正在聆聽</string>
-    <string name="settings_playback_preview_sample_artist">Sonify 音樂</string>
+    <string name="settings_playback_preview_sample_artist">S-Music 音樂</string>
     <string name="settings_playback_dynamic_cover_badge">動態</string>
     <!-- 歌詞分享 -->
     <string name="nowplaying_menu_share_lyrics">分享歌詞</string>
@@ -1132,7 +1132,7 @@
     <string name="lyrics_share_saved">已儲存至相簿</string>
     <string name="lyrics_share_copied">已複製歌詞</string>
     <string name="lyrics_share_error">歌詞卡片匯出失敗</string>
-    <string name="lyrics_share_filename">Sonify_Lyrics_%1$d</string>
+    <string name="lyrics_share_filename">S-Music_Lyrics_%1$d</string>
     <string name="lyrics_share_replace_title">取代所選內容</string>
     <string name="lyrics_share_replace_message_char">此行超出字元數限制，無法加入所選內容。若仍要選取，請取代。</string>
     <string name="lyrics_share_replace_message_line">已達最多可選行數，無法加入所選內容。若仍要選取，請取代。</string>
@@ -1258,4 +1258,9 @@
     <string name="smusic_sources_import_failed">匯入失敗：%1$s</string>
     <string name="smusic_sources_log_title">音源日誌</string>
     <string name="smusic_sources_log_empty">暫無日誌</string>
+    <string name="smusic_about_banner_subtitle">本地音樂 · 多音源線上播放</string>
+    <string name="smusic_about_package">應用程式包名</string>
+    <string name="smusic_about_builtin_sources">內建音源</string>
+    <string name="smusic_about_builtin_sources_desc">已內建 fish_music 與輕量音源，支援多平台解析、解析失敗自動換源與跨平台同名比對</string>
+    <string name="smusic_about_website">個人網站</string>
 </resources>

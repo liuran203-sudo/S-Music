@@ -20,16 +20,16 @@
     <string name="online_playlist_loaded_progress">Loaded %1$d / %2$d</string>
     <string name="settings_online_title">Online Music</string>
     <string name="library_section_local">Local Music</string>
-    <string name="home_online_search_desc">Search Kugou Music</string>
-    <string name="home_online_playlists_desc">Browse your Kugou playlists</string>
+    <string name="home_online_search_desc">Search songs</string>
+    <string name="home_online_playlists_desc">Browse online playlists</string>
     <string name="settings_online_kugou_account">Kugou Account</string>
     <string name="kugou_login_status_logged_in">Logged in</string>
     <string name="kugou_login_status_not_logged_in">Not logged in</string>
     <string name="kugou_login_credentials_rejected">Login credentials have expired</string>
     <string name="kugou_login_credentials_rejected_desc">Tap to sign in again</string>
     <string name="playback_block_title">Playback blocked</string>
-    <string name="playback_block_message_verify">Kugou requires a quick human verification before it hands over the playback URL. Playback resumes automatically once you pass it.</string>
-    <string name="playback_block_message_none">Kugou is temporarily refusing the playback URL and offered no verification step. Try signing in again, or retry later.</string>
+    <string name="playback_block_message_verify">The current source requires a quick human verification before it returns the playback URL. Playback resumes automatically once you pass it.</string>
+    <string name="playback_block_message_none">The current source is temporarily refusing the playback URL and offered no verification step. Try again later.</string>
     <string name="playback_block_action_verify">Verify</string>
     <string name="playback_block_action_login">Sign in again</string>
     <string name="playback_block_action_retry">Retry</string>
@@ -94,7 +94,7 @@
     <string name="kugou_vip_auto_receive">Auto claim VIP</string>
     <string name="kugou_vip_auto_receive_desc">Sign in automatically when the app starts</string>
     <string name="settings_upload_listening_duration_title">Upload listening duration</string>
-    <string name="settings_upload_listening_duration_desc">Sync online listening time to your Kugou account to build up your listening level, and report play history when an online song starts</string>
+    <string name="settings_upload_listening_duration_desc">Sync online listening time to your account and report play history when an online song starts</string>
     <string name="settings_listening_total">Total listening time</string>
     <string name="settings_listening_unreported">Not yet reported</string>
     <string name="settings_listening_refresh">Refresh from server</string>
@@ -103,7 +103,7 @@
     <string name="page_discovery_title">New</string>
     <string name="page_search_title">Search</string>
     <string name="page_favorites_title">Favorites</string>
-    <string name="favorites_not_found">Liked Songs not found. Please sign in to your Kugou account.</string>
+    <string name="favorites_not_found">No favorites yet. Tap the heart on a song to add it.</string>
     <string name="discovery_coming_soon">New releases, charts and curated playlists are coming soon…</string>
     <string name="discovery_rank_title">Top Charts</string>
     <string name="discovery_rank_empty">No chart data available</string>
@@ -124,7 +124,7 @@
     <string name="online_album_more_placeholder">More actions (coming soon)</string>
     <string name="online_albums_empty">No albums in your library</string>
     <string name="online_albums_search_empty">No matching albums</string>
-    <string name="online_albums_login_tip">Sign in to Kugou to see albums in your library</string>
+    <string name="online_albums_login_tip">Sign in to view albums in your library</string>
     <string name="album_collect_add">Add to Library</string>
     <string name="album_collect_remove">Added to Library</string>
     <!-- 专辑详情页右上「更多」菜单里的收藏项（与圆钮的无障碍文案分开：
@@ -293,17 +293,17 @@
     <string name="library_ctx_unpin">Unpin</string>
     <string name="library_ctx_play_next">Play Next</string>
     <string name="library_ctx_remove">Remove from Library</string>
-    <string name="library_profile_title_guest">Kugou Not Connected</string>
+    <string name="library_profile_title_guest">Not signed in</string>
     <string name="library_profile_guest_desc">Sign in to sync playlists, followed artists and albums</string>
-    <string name="library_profile_connected_fmt">Kugou Connected · %1$d playlists · %2$d artists</string>
+    <string name="library_profile_connected_fmt">Signed in · %1$d playlists · %2$d artists</string>
     <string name="library_profile_rejected">Session expired, please sign in again</string>
     <string name="library_profile_sync">Sync Online Playlists &amp; Favorites</string>
-    <string name="library_profile_manage">Manage Kugou Account &amp; Quality</string>
-    <string name="library_profile_login">Sign in to Kugou</string>
+    <string name="library_profile_manage">Playback &amp; quality settings</string>
+    <string name="library_profile_login">Sign in</string>
     <string name="library_profile_synced">Cloud sync started</string>
     <string name="library_menu_create_playlist">New Playlist</string>
     <string name="library_menu_settings">Library Settings</string>
-    <string name="library_collection_login_hint">Sign in to Kugou to view your playlists and saved albums</string>
+    <string name="library_collection_login_hint">Sign in to view your playlists and saved albums</string>
     <string name="library_collection_empty">No playlists or saved albums yet</string>
     <string name="library_collection_sub_own">Created · %1$d</string>
     <string name="library_collection_sub_collected">Saved Playlist · %1$d</string>
@@ -377,7 +377,7 @@
     <string name="settings_extend_statusbarlyric">Status Bar Lyrics</string>
     <string name="settings_others">Others</string>
     <string name="settings_others_about">About</string>
-    <string name="settings_others_about_desc">About Sonify.</string>
+    <string name="settings_others_about_desc">About S-Music.</string>
     <string name="settings_storage_data_storage">Data &amp; Storage</string>
     <string name="settings_storage_manage_desc">Manage your application storage footprint.</string>
     <string name="settings_storage_usage">Storage Usage</string>
@@ -439,8 +439,8 @@
     <string name="settings_others_statusbarlyric_debug_send_lyric">Lyric Test</string>
     <string name="settings_others_statusbarlyric_debug_clear_lyric">Clear Current Lyrics</string>
     <string name="settings_others_statusbarlyric_basic_status">Hook Status</string>
-    <string name="settings_others_statusbarlyric_basic_status_enabled">Sonify is in Hook status.</string>
-    <string name="settings_others_statusbarlyric_basic_status_disabled">Sonify isn\'t in Hook status.</string>
+    <string name="settings_others_statusbarlyric_basic_status_enabled">S-Music is in Hook status.</string>
+    <string name="settings_others_statusbarlyric_basic_status_disabled">S-Music isn\'t in Hook status.</string>
     <string name="settings_lyricon_provider_switch">Enable LyricProvider</string>
     <string name="settings_lyricon_provider_status">Connection status</string>
     <string name="settings_lyricon_provider_status_disabled">Disabled</string>
@@ -451,7 +451,7 @@
     <string name="settings_lyricon_provider_translation">Show translations</string>
     <string name="settings_lyricon_provider_roma">Show romanization</string>
     <string name="settings_lyricon_provider_help_title">How to use</string>
-    <string name="settings_lyricon_provider_help_desc">Enable Sonify in LyricProvider / Lyricon, then subscribe to Sonify from a lyric display. Word-by-word lyrics, playback state, progress and seeking are synchronized.</string>
+    <string name="settings_lyricon_provider_help_desc">Enable S-Music in LyricProvider / Lyricon, then subscribe to S-Music from a lyric display. Word-by-word lyrics, playback state, progress and seeking are synchronized.</string>
     <string name="tip_scan_finished">Scan finished, total %d songs.</string>
     <string name="settings_general">General</string>
     <string name="settings_diagnostics">Diagnostics</string>
@@ -592,7 +592,7 @@
     <string name="settings_performance_battery_title">Battery Optimization Exemption</string>
     <string name="settings_performance_battery_desc_on">Exempted from battery optimization</string>
     <string name="settings_performance_battery_desc_off">Not exempted, tap to request (keeps background playback stable)</string>
-    <string name="settings_performance_battery_miui_hint">On Xiaomi/Redmi (HyperOS), also set Sonify to No restrictions in App info > Battery saver policy and allow Autostart, or playback may still be frozen with the screen off.</string>
+    <string name="settings_performance_battery_miui_hint">On Xiaomi/Redmi (HyperOS), also set S-Music to No restrictions in App info > Battery saver policy and allow Autostart, or playback may still be frozen with the screen off.</string>
     <string name="settings_performance_notification_basic">Basic</string>
     <string name="settings_performance_ui_notification_basic_enable_icon_title">Additional Media Buttons</string>
     <string name="settings_performance_ui_notification_basic_enable_icon_desc">Enable other media buttons besides the basic playback status (loop mode, shuffle mode, etc.)</string>
@@ -696,7 +696,7 @@
     <string name="personal_fm_refresh">Refresh</string>
     <string name="artist_detail_follow">Follow</string>
     <string name="artist_detail_unfollow">Following</string>
-    <string name="online_artists_login_tip">Sign in to Kugou to see artists you follow</string>
+    <string name="online_artists_login_tip">Sign in to see artists you follow</string>
     <string name="online_artists_empty">No followed artists yet</string>
     <string name="artist_detail_songs">%1$d songs</string>
     <string name="artist_detail_albums">%1$d albums</string>
@@ -716,7 +716,7 @@
     <!-- 挂起歌单（创建中/失败）与歌单内加删歌 -->
     <string name="online_playlists_pending_creating">Creating…</string>
     <string name="online_playlists_pending_failed">Creation failed</string>
-    <string name="online_playlist_pending_creating">Playlist is being created on Kugou; your changes will sync automatically.</string>
+    <string name="online_playlist_pending_creating">Playlist is being created; your changes will sync automatically.</string>
     <string name="online_playlist_pending_failed">Playlist was not created, your changes are kept.</string>
     <string name="online_playlist_pending_retry">Retry creation</string>
     <string name="online_playlist_pending_empty">No songs yet. Tap &#171;Add Songs&#187; below.</string>
@@ -740,7 +740,7 @@
     <string name="add_to_playlist_load_failed">Failed to load playlists</string>
     <string name="add_to_playlist_loading">Loading…</string>
     <string name="add_to_playlist_empty">No playlists available</string>
-    <string name="add_to_playlist_login_required">Sign in to your Kugou account first</string>
+    <string name="add_to_playlist_login_required">Please sign in first</string>
     <string name="add_to_playlist_song_count">%1$d songs</string>
     <string name="add_to_playlist_back">Back</string>
     <!-- 歌曲行菜单的其它动作 -->
@@ -761,7 +761,7 @@
     <string name="song_menu_not_interested_failed">Failed to mark. Please try again.</string>
     <string name="song_menu_cancel_not_interested">Remove \"Not Interested\"</string>
     <string name="song_menu_not_interested_removed">Removed from Not Interested</string>
-    <string name="song_menu_login_required">Sign in to your Kugou account first</string>
+    <string name="song_menu_login_required">Please sign in first</string>
     <string name="common_search">Search</string>
     <string name="search_no_result">No results</string>
     <string name="settings_others_about_developer_mode">Developer Mode</string>
@@ -908,8 +908,8 @@
     <string name="vocal_separation_ratio">Vocal %1$d%%</string>
     <!-- 首次启动引导 -->
     <string name="onboarding_hello_greeting">Welcome</string>
-    <string name="onboarding_hello_brand" translatable="false">Sonify</string>
-    <string name="onboarding_hello_body">Local music and Kugou in one player. Keep listening, no switching back and forth.</string>
+    <string name="onboarding_hello_brand" translatable="false">S-Music</string>
+    <string name="onboarding_hello_body">Local music and online sources in one player. Keep listening, no switching back and forth.</string>
     <string name="onboarding_hello_start">Get Started</string>
     <string name="onboarding_next">Continue</string>
 
@@ -982,7 +982,7 @@
     <string name="onboarding_done_title">Hello</string>
     <string name="onboarding_done_desc">One last thing before you press play — bring your local files in too.</string>
     <string name="onboarding_done_cap_1">One library, two sources</string>
-    <string name="onboarding_done_cap_1_desc">Kugou favourites and local audio files sorted together, no more switching apps.</string>
+    <string name="onboarding_done_cap_1_desc">Online favourites and local audio files sorted together, no more switching apps.</string>
     <string name="onboarding_done_cap_2">Word-by-word lyrics</string>
     <string name="onboarding_done_cap_2_desc">Each syllable lights up as it is sung, with lossless audio and animated backdrops.</string>
     <string name="onboarding_done_start">Start Listening</string>
@@ -1006,9 +1006,9 @@
     <string name="settings_performance_ui_glass_material_frosted">Tinted blur</string>
 
     <!-- Desktop App Widgets -->
-    <string name="widget_4x2_name">Sonify Player (4×2)</string>
-    <string name="widget_4x1_name">Sonify Compact Bar (4×1)</string>
-    <string name="widget_2x2_name">Sonify Card (2×2)</string>
+    <string name="widget_4x2_name">S-Music Player (4×2)</string>
+    <string name="widget_4x1_name">S-Music Compact Bar (4×1)</string>
+    <string name="widget_2x2_name">S-Music Card (2×2)</string>
     <string name="widget_4x2_desc">Liquid glass music player with playback mode and recent queue shelf.</string>
     <string name="widget_4x1_desc">Compact liquid glass bar with playback controls.</string>
     <string name="widget_2x2_desc">Square liquid glass card with cover art and playback controls.</string>
@@ -1024,8 +1024,8 @@
     <string name="widget_cd_prev_page">Previous page</string>
     <string name="widget_cd_next_page">Next page</string>
     <string name="widget_cd_album_art">Album artwork</string>
-    <string name="widget_no_track_title">Sonify</string>
-    <string name="widget_no_track_artist">Tap to open Sonify</string>
+    <string name="widget_no_track_title">S-Music</string>
+    <string name="widget_no_track_artist">Tap to open S-Music</string>
     <string name="settings_performance_lyric_preview_shared">Preview: Shared size (Portrait / Landscape)</string>
     <string name="settings_performance_lyric_preview_option_portrait">Portrait</string>
     <string name="settings_performance_lyric_preview_option_landscape">Landscape</string>
@@ -1137,7 +1137,7 @@
     <string name="donate_status_cached_hours">Cached · %1$d hr ago</string>
     <string name="donate_status_cached_days">Cached · %1$d d ago</string>
     <string name="donate_status_error">Connection failed</string>
-    <string name="donate_hero_tagline">Pure, free, and ad-free. Every contribution helps Sonify sound even better.</string>
+    <string name="donate_hero_tagline">Pure, free, and ad-free. Every contribution helps S-Music sound even better.</string>
     <string name="donate_metric_supporters">Supporters</string>
     <string name="donate_metric_supporters_value">%1$d</string>
     <string name="donate_metric_supporters_sub">Thank you</string>
@@ -1145,7 +1145,7 @@
     <string name="donate_metric_count">Gifts</string>
     <string name="donate_metric_count_value">%1$d</string>
     <string name="donate_metric_count_sub">Cloud records</string>
-    <string name="donate_cta_support">Support Sonify</string>
+    <string name="donate_cta_support">Support S-Music</string>
     <string name="donate_top3_header">Top 3 Supporters</string>
     <string name="donate_top3_subtitle">Ranked by total</string>
     <string name="donate_slot_vacant">Available</string>
@@ -1155,14 +1155,14 @@
     <string name="donate_recent_count">%1$d total</string>
     <string name="donate_qr_section_header">Support the Developer</string>
     <string name="donate_qr_section_subtitle">XiaoZhi\'s WeChat QR</string>
-    <string name="donate_blessing_title">Thank you for carrying Sonify further</string>
-    <string name="donate_blessing_body">Sonify is crafted in spare time — always pure, free, and ad-free. Whether you donate or not, wish you great music and bright days ahead.</string>
+    <string name="donate_blessing_title">Thank you for carrying S-Music further</string>
+    <string name="donate_blessing_body">S-Music is crafted in spare time — always pure, free, and ad-free. Whether you donate or not, wish you great music and bright days ahead.</string>
     <string name="donate_btn_save_qr">Save QR Code</string>
     <string name="donate_btn_open_wechat">WeChat Scan</string>
     <string name="donate_btn_save_qr_short">Save to Photos</string>
     <string name="donate_btn_open_wechat_short">Open WeChat</string>
-    <string name="donate_sheet_title">Support Sonify</string>
-    <string name="donate_sheet_desc">Thank you for your kind support! It keeps Sonify evolving, and your name &amp; note will appear on the supporter wall.</string>
+    <string name="donate_sheet_title">Support S-Music</string>
+    <string name="donate_sheet_desc">Thank you for your kind support! It keeps S-Music evolving, and your name &amp; note will appear on the supporter wall.</string>
     <string name="donate_footer_note">Supporter records sync from the cloud and are cached locally for offline viewing.</string>
     <string name="donate_empty_title">No records yet</string>
     <string name="donate_empty_desc">Be the first supporter to leave your name and blessing on the wall.</string>
@@ -1171,7 +1171,7 @@
     <string name="donate_retry">Retry</string>
     <string name="donate_anonymous">Anonymous Supporter</string>
     <string name="donate_initial_fallback">S</string>
-    <string name="donate_toast_saved">QR code saved to Pictures/Sonify</string>
+    <string name="donate_toast_saved">QR code saved to Pictures/S-Music</string>
     <string name="donate_toast_save_failed">Could not save image. Please take a screenshot instead</string>
     <string name="donate_toast_wechat_not_found">WeChat not installed; QR saved to Photos</string>
     <string name="donate_toast_sync_failed">Sync failed. Check your network and try again</string>
@@ -1232,7 +1232,7 @@
     <string name="settings_playback_lyric_layout_bottom_header">Bottom Bar</string>
     <string name="settings_playback_section_controls">Player Elements</string>
     <string name="settings_playback_preview_sample_title">Now Playing</string>
-    <string name="settings_playback_preview_sample_artist">Sonify Music</string>
+    <string name="settings_playback_preview_sample_artist">S-Music Music</string>
     <string name="settings_playback_dynamic_cover_badge">LIVE</string>
     <!-- Lyrics Share -->
     <string name="nowplaying_menu_share_lyrics">Share Lyrics</string>
@@ -1263,7 +1263,7 @@
     <string name="lyrics_share_saved">Saved to Photos</string>
     <string name="lyrics_share_copied">Lyrics copied</string>
     <string name="lyrics_share_error">Could not export lyrics card</string>
-    <string name="lyrics_share_filename">Sonify_Lyrics_%1$d</string>
+    <string name="lyrics_share_filename">S-Music_Lyrics_%1$d</string>
     <string name="lyrics_share_replace_title">Replace Selection</string>
     <string name="lyrics_share_replace_message_char">This line exceeds the character limit and cannot be added. To select it instead, replace your current selection.</string>
     <string name="lyrics_share_replace_message_line">Maximum line limit reached. To select this line instead, replace your current selection.</string>
@@ -1389,4 +1389,9 @@
     <string name="smusic_sources_import_failed">Import failed: %1$s</string>
     <string name="smusic_sources_log_title">Source logs</string>
     <string name="smusic_sources_log_empty">No logs yet</string>
+    <string name="smusic_about_banner_subtitle">Local music · multi-source streaming</string>
+    <string name="smusic_about_package">Package name</string>
+    <string name="smusic_about_builtin_sources">Built-in sources</string>
+    <string name="smusic_about_builtin_sources_desc">fish_music and the lightweight source are built in, with multi-platform resolving, automatic source switching and cross-platform matching</string>
+    <string name="smusic_about_website">Personal website</string>
 </resources>

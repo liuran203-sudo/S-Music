@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S-Music 自适应图标背景：靛蓝→紫罗兰渐变。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF4338CA" />
+                <item android:offset="0.55" android:color="#FF6D28D9" />
+                <item android:offset="1" android:color="#FFA21CAF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#1FFFFFFF"
+        android:pathData="M108,0 L108,54 A54,54 0 0,0 54,0 Z" />
+    <path
+        android:fillColor="#14FFFFFF"
+        android:pathData="M0,108 L0,72 A36,36 0 0,0 36,108 Z" />
+</vector>

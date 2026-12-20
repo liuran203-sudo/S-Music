@@ -296,7 +296,7 @@ private fun BottomBarPreviewCard(visibleTabIds: List<BottomBarTabId>) {
         sampledContent = {
             Image(
                 painter = painterResource(
-                    id = if (isDark) R.drawable.sonify_banner_dark else R.drawable.sonify_banner_light
+                    id = R.drawable.ic_smusic_banner
                 ),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
@@ -649,6 +649,7 @@ private fun BottomBarEditableList(
 
         // 永久挂载固定 key 的标签卡片，避免重排时销毁重建
         for (tabId in BottomBarTabId.entries) {
+            if (tabId == BottomBarTabId.Gallery) continue
             key(tabId.key) {
                 val isDragging = dragHolder.active && dragHolder.draggedId == tabId.key
                 val previewIndex = previewLayout.indexOfFirst { it.id == tabId.key }

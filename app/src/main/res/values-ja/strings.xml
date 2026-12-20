@@ -74,7 +74,7 @@
     <string name="page_discovery_title">新着</string>
     <string name="page_search_title">検索</string>
     <string name="page_favorites_title">お気に入り</string>
-    <string name="favorites_not_found">「好きな曲」が見つかりません。先にKugouアカウントへログインしてください。</string>
+    <string name="favorites_not_found">お気に入りはまだありません。曲のハートをタップして追加してください。</string>
     <string name="search_type_song">曲</string>
     <string name="search_type_artist">アーティスト</string>
     <string name="search_type_album">アルバム</string>
@@ -182,17 +182,17 @@
     <string name="library_ctx_unpin">固定を解除</string>
     <string name="library_ctx_play_next">次に再生</string>
     <string name="library_ctx_remove">ライブラリから削除</string>
-    <string name="library_profile_title_guest">Kugou 未ログイン</string>
+    <string name="library_profile_title_guest">未ログイン</string>
     <string name="library_profile_guest_desc">ログインしてプレイリストやアルバムを同期</string>
-    <string name="library_profile_connected_fmt">Kugou 接続済み · %1$d プレイリスト · %2$d アーティスト</string>
+    <string name="library_profile_connected_fmt">ログイン済み · %1$d プレイリスト · %2$d アーティスト</string>
     <string name="library_profile_rejected">認証が期限切れです。再ログインしてください</string>
     <string name="library_profile_sync">オンラインライブラリを同期</string>
     <string name="library_profile_manage">アカウントと音質を管理</string>
-    <string name="library_profile_login">Kugou にログイン</string>
+    <string name="library_profile_login">ログイン</string>
     <string name="library_profile_synced">同期を開始しました</string>
     <string name="library_menu_create_playlist">新規プレイリスト</string>
     <string name="library_menu_settings">ライブラリ設定</string>
-    <string name="library_collection_login_hint">Kugou にログインしてプレイリストとアルバムを表示</string>
+    <string name="library_collection_login_hint">ログインしてプレイリストとアルバムを表示</string>
     <string name="library_collection_empty">プレイリストまたはアルバムがありません</string>
     <string name="library_collection_sub_own">作成済み · %1$d 曲</string>
     <string name="library_collection_sub_collected">保存済みプレイリスト · %1$d 曲</string>
@@ -265,8 +265,8 @@
     <string name="settings_play_search_click_replace_queue">曲を再生して再生リストを置換</string>
     <string name="settings_extend_statusbarlyric">ステータスバーの歌詞</string>
     <string name="settings_others">その他</string>
-    <string name="settings_others_about">Sonify について</string>
-    <string name="settings_others_about_desc">Sonify について。</string>
+    <string name="settings_others_about">S-Music について</string>
+    <string name="settings_others_about_desc">S-Music について。</string>
     <string name="settings_storage_data_storage">データとストレージ</string>
     <string name="settings_storage_manage_desc">アプリのストレージ使用量を管理します。</string>
     <string name="settings_storage_usage">ストレージ使用量</string>
@@ -328,8 +328,8 @@
     <string name="settings_others_statusbarlyric_debug_send_lyric">歌詞テスト</string>
     <string name="settings_others_statusbarlyric_debug_clear_lyric">現在の歌詞をクリア</string>
     <string name="settings_others_statusbarlyric_basic_status">Hook 状態</string>
-    <string name="settings_others_statusbarlyric_basic_status_enabled">Sonify は Hook 状態です。</string>
-    <string name="settings_others_statusbarlyric_basic_status_disabled">Sonify は未 Hook 状態です。</string>
+    <string name="settings_others_statusbarlyric_basic_status_enabled">S-Music は Hook 状態です。</string>
+    <string name="settings_others_statusbarlyric_basic_status_disabled">S-Music は未 Hook 状態です。</string>
     <string name="settings_lyricon_provider_switch">LyricProvider を有効化</string>
     <string name="settings_lyricon_provider_status">接続状態</string>
     <string name="settings_lyricon_provider_status_disabled">無効</string>
@@ -340,7 +340,7 @@
     <string name="settings_lyricon_provider_translation">翻訳歌詞を表示</string>
     <string name="settings_lyricon_provider_roma">ローマ字を表示</string>
     <string name="settings_lyricon_provider_help_title">使用方法</string>
-    <string name="settings_lyricon_provider_help_desc">LyricProvider / Lyricon で Sonify を有効にし、歌詞表示側から Sonify を購読してください。逐字歌詞、再生状態、位置、シークを同期します。</string>
+    <string name="settings_lyricon_provider_help_desc">LyricProvider / Lyricon で S-Music を有効にし、歌詞表示側から S-Music を購読してください。逐字歌詞、再生状態、位置、シークを同期します。</string>
     <string name="tip_scan_finished">スキャン完了、合計 %d 曲。</string>
     <string name="settings_general">一般</string>
     <string name="settings_diagnostics">診断</string>
@@ -474,7 +474,7 @@
     <string name="settings_performance_battery_title">電池最適化の除外</string>
     <string name="settings_performance_battery_desc_on">電池最適化から除外されています</string>
     <string name="settings_performance_battery_desc_off">未除外 — タップして申請（バックグラウンド再生を安定させます）</string>
-    <string name="settings_performance_battery_miui_hint">Xiaomi/Redmi（HyperOS）では、システム設定→アプリ→Sonify→電池の最適化で「制限なし」を選び、自動起動を許可してください。設定しないと画面オフ中に再生が凍結されることがあります。</string>
+    <string name="settings_performance_battery_miui_hint">Xiaomi/Redmi（HyperOS）では、システム設定→アプリ→S-Music→電池の最適化で「制限なし」を選び、自動起動を許可してください。設定しないと画面オフ中に再生が凍結されることがあります。</string>
     <string name="settings_performance_notification_basic">基本</string>
     <string name="settings_performance_ui_notification_basic_enable_icon_title">追加のメディアボタン</string>
     <string name="settings_performance_ui_notification_basic_enable_icon_desc">基本的な再生状態以外の他のメディアボタン（ループモード、シャッフルモードなど）を有効にします</string>
@@ -578,7 +578,7 @@
 
     <string name="online_playlists_pending_creating">作成中…</string>
     <string name="online_playlists_pending_failed">作成できませんでした</string>
-    <string name="online_playlist_pending_creating">プレイリストは酷狗で作成中です。変更は自動的に同期されます。</string>
+    <string name="online_playlist_pending_creating">プレイリストを作成中です。変更は自動的に同期されます。</string>
     <string name="online_playlist_pending_failed">プレイリストを作成できませんでしたが、変更は保持されています。</string>
     <string name="online_playlist_pending_retry">作成を再試行</string>
     <string name="online_playlist_pending_empty">楽曲がありません。下の「楽曲を追加」から追加してください。</string>
@@ -729,7 +729,7 @@
     <string name="add_to_playlist_load_failed">プレイリストの読み込みに失敗しました</string>
     <string name="add_to_playlist_loading">読み込み中…</string>
     <string name="add_to_playlist_empty">利用可能なプレイリストがありません</string>
-    <string name="add_to_playlist_login_required">先に Kugou アカウントにログインしてください</string>
+    <string name="add_to_playlist_login_required">先にログインしてください</string>
     <string name="add_to_playlist_song_count">%1$d 曲</string>
     <string name="add_to_playlist_back">戻る</string>
     <!-- 曲行メニューのその他のアクション -->
@@ -750,7 +750,7 @@
     <string name="song_menu_not_interested_failed">設定に失敗しました</string>
     <string name="song_menu_cancel_not_interested">興味なしを解除</string>
     <string name="song_menu_not_interested_removed">「興味なし」を解除しました</string>
-    <string name="song_menu_login_required">先に Kugou アカウントにログインしてください</string>
+    <string name="song_menu_login_required">先にログインしてください</string>
 
     <string name="playlist_collect_add">プレイリストを保存</string>
     <string name="playlist_collect_remove">保存を解除</string>
@@ -768,8 +768,8 @@
     <string name="vocal_separation_ratio">ボーカル %1$d%%</string>
     <!-- 初回起動ガイド -->
     <string name="onboarding_hello_greeting">ようこそ</string>
-    <string name="onboarding_hello_brand" translatable="false">Sonify</string>
-    <string name="onboarding_hello_body">ローカル音楽と Kugou をひとつのプレイヤーに。切り替えずにそのまま聴けます。</string>
+    <string name="onboarding_hello_brand" translatable="false">S-Music</string>
+    <string name="onboarding_hello_body">ローカル音楽とオンライン音源をひとつのプレイヤーに。切り替えずにそのまま聴けます。</string>
     <string name="onboarding_hello_start">はじめる</string>
     <string name="onboarding_next">次へ</string>
 
@@ -842,7 +842,7 @@
     <string name="onboarding_done_title">こんにちは</string>
     <string name="onboarding_done_desc">再生する前に、ローカルの音楽ライブラリも取り込んでおきましょう。</string>
     <string name="onboarding_done_cap_1">2 つの音源を 1 つのライブラリに</string>
-    <string name="onboarding_done_cap_1_desc">Kugou のお気に入りとローカル音源をまとめて並べます。アプリを切り替える必要はありません。</string>
+    <string name="onboarding_done_cap_1_desc">オンラインのお気に入りとローカル音源をまとめて並べます。アプリを切り替える必要はありません。</string>
     <string name="onboarding_done_cap_2">一文字ずつの歌詞</string>
     <string name="onboarding_done_cap_2_desc">歌に合わせて一文字ずつ光ります。ロスレス音質と動く背景にも対応。</string>
     <string name="onboarding_done_start">聴きはじめる</string>
@@ -868,9 +868,9 @@
     <string name="settings_performance_ui_glass_diffusion_reset">デフォルトに戻す（50%）</string>
 
     <!-- デスクトップウィジェット -->
-    <string name="widget_4x2_name">Sonify プレーヤー (4×2)</string>
-    <string name="widget_4x1_name">Sonify コンパクトバー (4×1)</string>
-    <string name="widget_2x2_name">Sonify カード (2×2)</string>
+    <string name="widget_4x2_name">S-Music プレーヤー (4×2)</string>
+    <string name="widget_4x1_name">S-Music コンパクトバー (4×1)</string>
+    <string name="widget_2x2_name">S-Music カード (2×2)</string>
     <string name="widget_4x2_desc">リキッドグラスの音楽プレーヤー。再生モード切替と履歴キュー対応。</string>
     <string name="widget_4x1_desc">再生コントロール付きのコンパクトなリキッドグラスバー。</string>
     <string name="widget_2x2_desc">ジャケットと操作ボタンを備えたスクエア型ウィジェット。</string>
@@ -886,8 +886,8 @@
     <string name="widget_cd_prev_page">前のページ</string>
     <string name="widget_cd_next_page">次のページ</string>
     <string name="widget_cd_album_art">アルバムアートワーク</string>
-    <string name="widget_no_track_title">Sonify</string>
-    <string name="widget_no_track_artist">タップして Sonify を開く</string>
+    <string name="widget_no_track_title">S-Music</string>
+    <string name="widget_no_track_artist">タップして S-Music を開く</string>
 
     <!-- ボトムバーのカスタマイズ -->
     <string name="settings_performance_ui_bottom_bar_header">ボトムバー</string>
@@ -976,7 +976,7 @@
     <string name="donate_status_cached_hours">キャッシュ · %1$d時間前</string>
     <string name="donate_status_cached_days">キャッシュ · %1$d日前</string>
     <string name="donate_status_error">接続エラー</string>
-    <string name="donate_hero_tagline">ピュアで無料、広告なし。あなたの支援が Sonify をさらに良くします。</string>
+    <string name="donate_hero_tagline">ピュアで無料、広告なし。あなたの支援が S-Music をさらに良くします。</string>
     <string name="donate_metric_supporters">サポーター</string>
     <string name="donate_metric_supporters_value">%1$d 名</string>
     <string name="donate_metric_supporters_sub">いつも感謝</string>
@@ -994,8 +994,8 @@
     <string name="donate_recent_count">全 %1$d 件</string>
     <string name="donate_qr_section_header">開発者を応援</string>
     <string name="donate_qr_section_subtitle">XiaoZhi の WeChat QR</string>
-    <string name="donate_blessing_title">Sonify を支えてくれてありがとう</string>
-    <string name="donate_blessing_body">Sonify は個人の空き時間で開発されている、完全無料・広告なしの音楽プレーヤーです。支援の有無にかかわらず、素敵な音楽体験をお祈りします。</string>
+    <string name="donate_blessing_title">S-Music を支えてくれてありがとう</string>
+    <string name="donate_blessing_body">S-Music は個人の空き時間で開発されている、完全無料・広告なしの音楽プレーヤーです。支援の有無にかかわらず、素敵な音楽体験をお祈りします。</string>
     <string name="donate_btn_save_qr">QRを保存</string>
     <string name="donate_btn_open_wechat">WeChatスキャン</string>
     <string name="donate_btn_save_qr_short">アルバムに保存</string>
@@ -1010,7 +1010,7 @@
     <string name="donate_retry">再試行</string>
     <string name="donate_anonymous">匿名サポーター</string>
     <string name="donate_initial_fallback">S</string>
-    <string name="donate_toast_saved">Pictures/Sonify に保存しました</string>
+    <string name="donate_toast_saved">Pictures/S-Music に保存しました</string>
     <string name="donate_toast_save_failed">保存に失敗しました。スクリーンショットをお試しください</string>
     <string name="donate_toast_wechat_not_found">WeChatが見つかりません（QRコードは保存済みです）</string>
     <string name="donate_toast_sync_failed">更新に失敗しました。通信環境をご確認ください</string>
@@ -1071,7 +1071,7 @@
     <string name="settings_playback_lyric_layout_bottom_header">ボトムバー</string>
     <string name="settings_playback_section_controls">画面要素</string>
     <string name="settings_playback_preview_sample_title">再生中</string>
-    <string name="settings_playback_preview_sample_artist">Sonify Music</string>
+    <string name="settings_playback_preview_sample_artist">S-Music Music</string>
     <string name="settings_playback_dynamic_cover_badge">LIVE</string>
     <!-- 歌詞シェア -->
     <string name="nowplaying_menu_share_lyrics">歌詞を共有</string>
@@ -1102,7 +1102,7 @@
     <string name="lyrics_share_saved">写真に保存しました</string>
     <string name="lyrics_share_copied">歌詞をコピーしました</string>
     <string name="lyrics_share_error">歌詞カードを書き出せませんでした</string>
-    <string name="lyrics_share_filename">Sonify_Lyrics_%1$d</string>
+    <string name="lyrics_share_filename">S-Music_Lyrics_%1$d</string>
     <string name="lyrics_share_replace_title">選択内容を置き換え</string>
     <string name="lyrics_share_replace_message_char">この行は文字数制限を超えるため追加できません。選択する場合は現在の選択を置き換えてください。</string>
     <string name="lyrics_share_replace_message_line">選択できる行数の上限に達しました。この行を選ぶには現在の選択を置き換えてください。</string>
@@ -1201,4 +1201,9 @@
     <string name="equalizer_vocal">ボーカル</string>
     <string name="settings_general_haptics_title">触覚フィードバック</string>
     <string name="settings_general_haptics_desc">アプリ内のタップ、長押し、ジェスチャーの振動フィードバックを有効または無効にします</string>
+    <string name="smusic_about_banner_subtitle">ローカル音楽 · マルチソース再生</string>
+    <string name="smusic_about_package">パッケージ名</string>
+    <string name="smusic_about_builtin_sources">内蔵音源</string>
+    <string name="smusic_about_builtin_sources_desc">fish_music と軽量音源を内蔵。マルチプラットフォーム解析、自動ソース切替、クロスプラットフォーム照合に対応</string>
+    <string name="smusic_about_website">個人サイト</string>
 </resources>

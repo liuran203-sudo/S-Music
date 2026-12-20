@@ -165,9 +165,9 @@ fun OnboardingOverlay(onFinish: () -> Unit, forceLogin: Boolean = false) {
     //   进到验证码屏时手机号就没了 —— 而验证码屏正是要用它去登录。
     val login = remember { LoginState() }
 
-    /** 只有"首次启动 + 已登录"才跳登录与验证码两屏。 */
-    val maySkipLogin = !forceLogin && KugouAccountState.isLoggedIn
-    val skip: Boolean = maySkipLogin && !DEBUG_SHOW_LOGIN
+    /** S-Music：引导不再包含酷狗登录与验证码屏，始终跳过。 */
+    val maySkipLogin = true
+    val skip: Boolean = true
 
     /** 被自动越过的屏在**两个方向**上都要跳过，否则后退会死在死循环里。 */
     fun skipped(t: Int): Boolean = skip && (t == LOGIN_STEP || t == OTP_STEP)

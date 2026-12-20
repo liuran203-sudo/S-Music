@@ -77,9 +77,11 @@ object BottomBarLayoutLogic {
 
     const val MIN_VISIBLE_TABS = 2
 
-    /** 默认布局：主页、喜爱、资料库、画廊、搜索全部显示。 */
+    /** 默认布局：主页、喜爱、资料库、搜索全部显示（S-Music 已移除画廊标签）。 */
     fun default(): List<BottomBarTabConfig> =
-        BottomBarTabId.entries.map { BottomBarTabConfig(it.key, visible = true) }
+        BottomBarTabId.entries
+            .filterNot { it == BottomBarTabId.Gallery }
+            .map { BottomBarTabConfig(it.key, visible = true) }
 
     /**
      * 归一化：
@@ -92,12 +94,14 @@ object BottomBarLayoutLogic {
         val known = ArrayList<BottomBarTabConfig>()
         for (c in raw) {
             val id = BottomBarTabId.fromKey(c.id) ?: continue // ① 丢未知 / null
+            if (id == BottomBarTabId.Gallery) continue        // S-Music：画廊已移除
             if (!seen.add(id.key)) continue                   // ② 去重
             known.add(BottomBarTabConfig(id = id.key, visible = c.visible))
         }
         // 从旧版升级时保留已有顺序、显隐和最后的搜索按钮。
         val lastVisible = known.indexOfLast { it.visible }
         for (id in BottomBarTabId.entries) {
+            if (id == BottomBarTabId.Gallery) continue
             if (id.key in seen) continue
             val insertBeforeSearch = id == BottomBarTabId.Gallery && lastVisible > 0 &&
                 known[lastVisible].id == BottomBarTabId.Search.key
@@ -264,7 +268,9 @@ object BottomBarLayoutStore {
     val launchTabKey = mutableStateOf(loadLaunchTabKey(tabs.value))
 
     fun visibleTabIds(): List<BottomBarTabId> =
-        tabs.value.filter { it.visible }.mapNotNull { BottomBarTabId.fromKey(it.id) }
+        tabs.value.filter { it.visible }
+            .mapNotNull { BottomBarTabId.fromKey(it.id) }
+            .filterNot { it == BottomBarTabId.Gallery }
 
     fun resolveLaunchTab(): BottomBarTabId =
         BottomBarLayoutLogic.resolveLaunchTab(tabs.value, launchTabKey.value)
@@ -282,7 +288,7 @@ object BottomBarLayoutStore {
         BottomBarLayoutLogic.isDefault(tabs.value, launchTabKey.value)
 
     fun isTabVisible(id: BottomBarTabId): Boolean =
-        BottomBarLayoutLogic.isTabVisible(tabs.value, id)
+        id != BottomBarTabId.Gallery && BottomBarLayoutLogic.isTabVisible(tabs.value, id)
 
     fun shouldShowHomeSearchShortcut(): Boolean =
         BottomBarLayoutLogic.shouldShowHomeSearchShortcut(tabs.value)

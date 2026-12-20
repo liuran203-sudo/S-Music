@@ -475,19 +475,9 @@ class MainActivity : BaseActivity() {
         if (savedInstanceState == null) {
             handleIncomingAudioIntent(intent)
         }
-        val needOnboarding = savedInstanceState == null &&
-            !yos.music.player.ui.onboarding.OnboardingPrefs.startedThisProcess &&
-            !yos.music.player.ui.onboarding.OnboardingPrefs.completed
-        playLaunchCurtain = savedInstanceState == null && !needOnboarding
-        if (needOnboarding) {
-            waitingOnboardingReveal = true
-            yos.music.player.ui.onboarding.OnboardingPrefs.markStarted()
-            yos.music.player.ui.onboarding.OnboardingLauncher.open(
-                this,
-                forceLogin = false,
-                fadeEnter = true
-            )
-        }
+        // S-Music：启动不再展示酷狗登录引导，直接进入主页。
+        val needOnboarding = false
+        playLaunchCurtain = savedInstanceState == null
         val hasExternalAudioIntent =
             yos.music.player.code.ExternalAudioIntentHandler.extractAudioViewRequest(intent) != null
         if (yos.music.player.code.evaluateLaunchGate(
@@ -657,11 +647,7 @@ class MainActivity : BaseActivity() {
                             launchCurtainState.revealAt(index)
                         }
                     }
-                    yos.music.player.update.UpdateHost(
-                        updateViewModel,
-                        updateStartupReady,
-                        suppressed = false
-                    )
+                    // S-Music：已取消更新检测与更新弹窗（不请求任何更新清单链接）。
                     // 20028 二次验证弹窗：挂在根组合，播放链路触发时也能弹（Dialog 自带独立窗口，
                     // 不参与下面这棵树的布局与测量）。显示与否只看 pendingCaptcha。
                     yos.music.player.data.objects.KugouVipState.pendingCaptcha?.let { pending ->

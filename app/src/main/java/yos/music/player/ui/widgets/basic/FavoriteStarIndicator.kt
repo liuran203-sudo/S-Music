@@ -91,12 +91,7 @@ fun rememberIsSongFavorite(
     val source = FavoriteRepository.sourceOf(music)
     val key = FavoriteRepository.favoriteKey(music) ?: return false
     val favoriteState = remember(source, key) {
-        derivedStateOf {
-            when (source) {
-                MusicSource.KUGOU -> KugouRepository.favoriteHashes.value.contains(key as String)
-                MusicSource.LOCAL -> FavPlayListLibrary.favUriSet.contains(key as Uri)
-            }
-        }
+        derivedStateOf { FavoriteRepository.isFavorite(music) }
     }
     return favoriteState.value
 }

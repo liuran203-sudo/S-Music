@@ -1601,7 +1601,6 @@ private fun PersonalFmGalleryWidgetCard(
                     }
                 }
             }
-            .clickable(onClick = onOpenGallery)
             .padding(horizontal = if (cardWidth >= 520.dp) 20.dp else 15.dp)
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -1780,24 +1779,6 @@ private fun FmCardInfoColumn(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val baseTonal = MochiButtonDefaults.colors(MochiButtonStyle.Tonal)
-            MochiButton(
-                onClick = onOpenGallery,
-                style = MochiButtonStyle.Tonal,
-                colors = baseTonal.copy(
-                    container = buttonContainerState.value,
-                    content = buttonContentState.value,
-                    glow = buttonGlowState.value
-                ),
-                minHeight = 32.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)
-            ) {
-                Text(
-                    text = stringResource(id = R.string.library_fm_enter_gallery),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
-            }
             Text(
                 text = "${stringResource(id = R.string.library_fm_list)} ›",
                 color = listActionTextState.value,

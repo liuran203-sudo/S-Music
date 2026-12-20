@@ -78,7 +78,7 @@ fun LyricGetter(navController: NavController) =
                                     title = stringResource(id = R.string.settings_others_statusbarlyric_debug_send_lyric),
                                     superLink = true
                                 ) {
-                                    lyricAPI.sendLyric("[${(99999..9999999).random()}] Sonify Lyric Debug")
+                                    lyricAPI.sendLyric("[${(99999..9999999).random()}] S-Music Lyric Debug")
                                 }
 
                                 Divider()

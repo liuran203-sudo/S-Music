@@ -919,23 +919,6 @@ fun NewLibrary(
                     refreshing.value = false
                 }
             },
-            leftBarIcon = {
-                yos.music.player.ui.widgets.basic.SonifyHeaderAction(
-                    actionKey = "profile",
-                    visualKey = listOf(profileAvatarUrl, accountUserid, isLoggedIn, isVip),
-                    groupKey = "profile",
-                    glassHosted = false,
-                ) {
-                KugouProfileAvatarButton(
-                    isLoggedIn = isLoggedIn,
-                    nickname = profileNickname ?: vipDetail?.nickname,
-                    userid = accountUserid,
-                    isVip = isVip,
-                    onClick = { navController.toUI(UI.Settings.KugouLogin) },
-                    avatarUrl = profileAvatarUrl
-                )
-                }
-            },
             rightBarIcon = {
                 TitleBarIcon(
                     icon = Icons.Filled.MoreVert,

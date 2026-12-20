@@ -221,8 +221,7 @@ fun GlassPreviewCard(
         sampledContent = {
             Image(
                 painter = painterResource(
-                    id = if (isDark) R.drawable.sonify_banner_dark
-                    else R.drawable.sonify_banner_light
+                    id = R.drawable.ic_smusic_banner
                 ),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
